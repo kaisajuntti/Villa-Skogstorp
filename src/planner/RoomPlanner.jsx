@@ -6,7 +6,7 @@ import { uploadPhoto, deletePhoto } from "../photos.js";
 import { useSpace } from "../state.js";
 import { LAYERS, LAYER_KEYS, kindDef, sysColor, instSvg, layerPins, layerQuestions, layerHit, ptRadius, LINE_W } from "./inst.js";
 import { buildPlanSvg, itemLabel, coveredItemIds, stairLines } from "./planSvg.js";
-import { snapCandidates as featurePoints, faceSnap, resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, AREA_KINDS, fmtM2, regionAt, regionRects } from "./geom.js";
+import { snapCandidates as featurePoints, faceSnap, resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, AREA_KINDS, fmtM2, regionAt, regionRects, focusWallPieces } from "./geom.js";
 
 // Ported from kok-planner-v2 (Claude artifact) — behavior parity.
 // Props: storageKey (per-room persistence key), title (room name for header),
@@ -1712,6 +1712,7 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
               <mask id="vs-focus-mask">
                 <rect x={BASE.x - 1e5} y={BASE.y - 1e5} width={BASE.w + 2e5} height={BASE.h + 2e5} fill="#fff" />
                 {focusRects.map((r, i) => <rect key={i} x={r[0] - 330} y={r[1] - 330} width={r[2] - r[0] + 660} height={r[3] - r[1] + 660} fill="#000" />)}
+                {focusWallPieces(room, walls, focusRects).map((q, i) => <line key={"w" + i} x1={q[0]} y1={q[1]} x2={q[2]} y2={q[3]} stroke="#000" strokeWidth={q[4]} strokeLinecap="square" />)}
               </mask>
               <rect x={BASE.x - 1e5} y={BASE.y - 1e5} width={BASE.w + 2e5} height={BASE.h + 2e5} fill={paper} opacity="0.72" mask="url(#vs-focus-mask)" />
             </g>

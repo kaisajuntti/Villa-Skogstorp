@@ -164,6 +164,26 @@ export function dimsBounds(dims) {
 // ---------- room areas ----------
 // Every wall as a band: centre segment A→B with thickness T (butt ends). Rectangle room walls
 // sit outside the interior and overlap at the corners, freeform polylines get corner squares.
+// Focus mode: the dim mask must also spare the *whole thickness* of the walls around the focused rooms (a wall thicker
+// than the 330 mm pad would otherwise be cut through by the mask edge). Returns centre-line pieces [x1,y1,x2,y2,T]:
+// every wall band clipped to each focused rect grown by half the wall thickness + 40 mm.
+export function focusWallPieces(room, walls, rects) {
+  const out = [];
+  for (const b of wallBands(room, walls)) {
+    for (const r of rects) {
+      const g = b.T / 2 + 40, [x0, y0, x1, y1] = [r[0] - g, r[1] - g, r[2] + g, r[3] + g];
+      const dx = b.B[0] - b.A[0], dy = b.B[1] - b.A[1];
+      let t0 = 0, t1 = 1, ok = true;
+      for (const [p, q] of [[-dx, b.A[0] - x0], [dx, x1 - b.A[0]], [-dy, b.A[1] - y0], [dy, y1 - b.A[1]]]) {
+        if (p === 0) { if (q < 0) ok = false; continue; }
+        const t = q / p;
+        if (p < 0) { if (t > t1) ok = false; else if (t > t0) t0 = t; } else { if (t < t0) ok = false; else if (t < t1) t1 = t; }
+      }
+      if (ok && t1 > t0) out.push([b.A[0] + dx * t0, b.A[1] + dy * t0, b.A[0] + dx * t1, b.A[1] + dy * t1, b.T]);
+    }
+  }
+  return out;
+}
 export function wallBands(room, walls) {
   const out = [];
   if (room && room.frame !== false) {

@@ -3,7 +3,7 @@
 // on-screen drawing (walls, openings, furniture, numbered comment markers) minus
 // all interaction/selection chrome.
 import { instSvg } from "./inst.js";
-import { resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, fmtM2 } from "./geom.js";
+import { resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, fmtM2, focusWallPieces } from "./geom.js";
 
 const WALL = 200;
 const M = 480;
@@ -260,7 +260,7 @@ export function buildPlanSvg({ room, openings = [], items = [], walls = [], comm
   }
   if (focus?.length) {
     const big = `x="${VB.x - 1e5}" y="${VB.y - 1e5}" width="${VB.w + 2e5}" height="${VB.h + 2e5}"`;
-    s += `<mask id="vsfm"><rect ${big} fill="#fff"/>` + focus.map((r) => `<rect x="${r[0] - 330}" y="${r[1] - 330}" width="${r[2] - r[0] + 660}" height="${r[3] - r[1] + 660}" fill="#000"/>`).join("") + `</mask>`;
+    s += `<mask id="vsfm"><rect ${big} fill="#fff"/>` + focus.map((r) => `<rect x="${r[0] - 330}" y="${r[1] - 330}" width="${r[2] - r[0] + 660}" height="${r[3] - r[1] + 660}" fill="#000"/>`).join("") + focusWallPieces(room, walls, focus).map((q) => `<line x1="${q[0]}" y1="${q[1]}" x2="${q[2]}" y2="${q[3]}" stroke="#000" stroke-width="${q[4]}" stroke-linecap="square"/>`).join("") + `</mask>`;
     s += `<rect ${big} fill="${paper}" opacity="0.72" mask="url(#vsfm)"/>`;
   }
   comments.forEach((c, i) => {

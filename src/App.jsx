@@ -3,6 +3,7 @@ import { useRooms } from "./state.js";
 import { isUnlocked, canEdit, currentUser } from "./config.js";
 import { logout, isRecoveryLink } from "./auth.js";
 import { syncPull } from "./storage.js";
+import { AskHost } from "./ask.jsx";
 import Overview from "./pages/Overview.jsx";
 import Project from "./pages/Project.jsx";
 import Budget from "./pages/Budget.jsx";
@@ -84,6 +85,7 @@ function AppInner() {
             onClick={() => { if (confirm("Logga ut " + (currentUser()?.email || "") + " på den här enheten?")) logout(); }}>Logga ut</button>
         </span>
       </nav>
+      <AskHost />
       <div className={"main" + (isRoom ? " noscroll" : "")}>
         {route.page === "hem" && <Overview rooms={roomsApi.rooms} />}
         {route.page === "vaning" && <Floors floorId={route.id} rooms={roomsApi.rooms} />}

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { storage } from "../storage.js";
+import { ask } from "../ask.jsx";
 import { canEdit } from "../config.js";
 import { uploadPhoto, deletePhoto } from "../photos.js";
 import { useSpace } from "../state.js";
@@ -467,23 +468,26 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
       return true;
     }
     if (instTool === "fraga") {
-      const t = prompt(`Fråga till ${LD.who} (hamnar i Projekt → Att besluta / att göra):`, "");
-      if (!t || !t.trim()) return true;
-      const id = uid("q");
-      setTodos((ts) => [...ts, { id, area: LD.topics[0], item: t.trim(), detail: "", who: LD.who, due: "", status: "Öppen", pins: [{ plan: planId, x: snap(p.x), y: snap(p.y) }] }]);
-      setSel({ kind: "inst", layer, vk: "pin", id, idx: 0 });
+      ask(`Fråga till ${LD.who} (hamnar i Projekt → Att besluta / att göra):`, "").then((t) => {
+        if (!t || !t.trim()) return;
+        const id = uid("q");
+        setTodos((ts) => [...ts, { id, area: LD.topics[0], item: t.trim(), detail: "", who: LD.who, due: "", status: "Öppen", pins: [{ plan: planId, x: snap(p.x), y: snap(p.y) }] }]);
+        setSel({ kind: "inst", layer, vk: "pin", id, idx: 0 });
+      });
       return true;
     }
     // a point of the layer's kinds
     const d = kindDef(layer, instTool);
-    let label;
-    if (d.ask) { label = prompt(d.ask, d.def ? d.def(sysNow) : ""); if (label === null) return true; }
-    pushUndo();
-    const id = uid("vp");
-    const [x, y] = d.shape === "square" || d.shape === "rect" ? instSnap(p) : [snap(p.x), snap(p.y)];
-    setPart("pts", (a) => [...a, { id, sys: sysNow, kind: instTool, x, y, ...(label ? { label: label.trim() } : {}),
-      ...(d.shape === "rect" || d.shape === "bar" ? { w: d.w || 600, h: d.h || 600 } : {}) }]);
-    setSel({ kind: "inst", layer, vk: "pt", id });
+    const place = (label) => {
+      pushUndo();
+      const id = uid("vp");
+      const [x, y] = d.shape === "square" || d.shape === "rect" ? instSnap(p) : [snap(p.x), snap(p.y)];
+      setPart("pts", (a) => [...a, { id, sys: sysNow, kind: instTool, x, y, ...(label ? { label: label.trim() } : {}),
+        ...(d.shape === "rect" || d.shape === "bar" ? { w: d.w || 600, h: d.h || 600 } : {}) }]);
+      setSel({ kind: "inst", layer, vk: "pt", id });
+    };
+    if (d.ask) ask(d.ask, d.def ? d.def(sysNow) : "").then((l) => { if (l !== null) place(l); });
+    else place(undefined);
     return true;
   };
   const pickLayer = (k) => {
@@ -501,15 +505,16 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
       if (pts.length >= 2) {
         const D = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]);
         setCalib(null);
-        const inp = prompt("Verkligt avstånd mellan de två punkterna (mm):", String(Math.round(D)));
-        const real = inp == null ? NaN : parseFloat(inp);
-        if (bgT && Number.isFinite(real) && real > 0 && D > 1) {
-          const f = real / D;
-          const mx = (pts[0][0] + pts[1][0]) / 2, my = (pts[0][1] + pts[1][1]) / 2;
-          pushUndo();
-          setBgT((t) => ({ ...t, wmm: Math.round(t.wmm * f), x: mx - (mx - t.x) * f, y: my - (my - t.y) * f }));
-          setStatus("Bakgrund kalibrerad");
-        }
+        ask("Verkligt avstånd mellan de två punkterna (mm):", String(Math.round(D))).then((inp) => {
+          const real = inp == null ? NaN : parseFloat(inp);
+          if (bgT && Number.isFinite(real) && real > 0 && D > 1) {
+            const f = real / D;
+            const mx = (pts[0][0] + pts[1][0]) / 2, my = (pts[0][1] + pts[1][1]) / 2;
+            pushUndo();
+            setBgT((t) => ({ ...t, wmm: Math.round(t.wmm * f), x: mx - (mx - t.x) * f, y: my - (my - t.y) * f }));
+            setStatus("Bakgrund kalibrerad");
+          }
+        });
       } else {
         setCalib({ pts });
       }
@@ -580,12 +585,13 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
       return;
     }
     if (!readOnly && mode === "ytor") {
-      const n = prompt("Namn på rummet/ytan:", "");
-      if (n === null) return;
-      pushUndo();
-      const id = uid("a");
-      setAreas((a) => [...a, { id, x: snap(p.x), y: snap(p.y), name: n.trim() }]);
-      setSel({ kind: "area", id });
+      ask("Namn på rummet/ytan:", "").then((n) => {
+        if (n === null) return;
+        pushUndo();
+        const id = uid("a");
+        setAreas((a) => [...a, { id, x: snap(p.x), y: snap(p.y), name: n.trim() }]);
+        setSel({ kind: "area", id });
+      });
       return;
     }
     {
@@ -919,15 +925,15 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
     if (selInst?.vk === "line") setPart("lines", (a) => a.filter((v) => v.id !== sel.id), selInst.layer);
     setSel(null);
   };
-  const renameSel = () => {
+  const renameSel = async () => {
     if (!selIt) return;
-    const n = prompt("Namn på objektet:", selIt.t);
+    const n = await ask("Namn på objektet:", selIt.t);
     if (n === null) return;
     updIt((i) => ({ ...i, t: n.trim() || i.t }));
   };
-  const editCommentText = () => {
+  const editCommentText = async () => {
     if (!selCm) return;
-    const n = prompt("Kommentar:", selCm.text);
+    const n = await ask("Kommentar:", selCm.text);
     if (n === null) return;
     updCm((c) => ({ ...c, text: n }));
   };
@@ -942,7 +948,7 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
     setSel({ kind: "cm", id });
     return id;
   };
-  const addComment = (tx, ty, wantPhoto) => {
+  const addComment = async (tx, ty, wantPhoto) => {
     if (wantPhoto) {
       pushUndo();
       const id = newComment(tx, ty, "");
@@ -950,7 +956,7 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
       cmPhotoRef.current?.click();
       return;
     }
-    const n = prompt("Kommentar:", "");
+    const n = await ask("Kommentar:", "");
     if (n === null) return;
     pushUndo();
     newComment(tx, ty, n.trim() || "Kommentar");
@@ -1880,13 +1886,13 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
                 {Object.entries(L.sys).map(([sk, sd]) => <option key={sk} value={sk}>{sd.label}</option>)}
               </select>
               {pt && (d.ask || d.relabel || d.shape === "bar") && (
-                <button style={btn} onClick={() => { const n = prompt(d.relabel || d.ask || "Text:", o.label || d.sym || ""); if (n !== null) updInst((v) => { const r = { ...v }; if (n.trim()) r.label = n.trim(); else delete r.label; return r; }); }}>✎ Text</button>
+                <button style={btn} onClick={async () => { const n = await ask(d.relabel || d.ask || "Text:", o.label || d.sym || ""); if (n !== null) updInst((v) => { const r = { ...v }; if (n.trim()) r.label = n.trim(); else delete r.label; return r; }); }}>✎ Text</button>
               )}
               {pt && d.shape === "square" && (
                 <button style={btn} onClick={() => updInst((v) => { const r = { ...v }; if (r.lside === -1) delete r.lside; else r.lside = -1; return r; })}>⇄ Text vänster/höger</button>
               )}
               {pt && d.unit && (
-                <button style={btn} onClick={() => { const n = prompt(`Värde (${d.unit}, tomt = inget):`, o.flow || ""); if (n !== null) updInst((v) => { const f = n.trim().replace(",", "."); const r = { ...v }; if (f) r.flow = f; else delete r.flow; return r; }); }}>{o.flow ? o.flow + " " + d.unit : d.unit}</button>
+                <button style={btn} onClick={async () => { const n = await ask(`Värde (${d.unit}, tomt = inget):`, o.flow || ""); if (n !== null) updInst((v) => { const f = n.trim().replace(",", "."); const r = { ...v }; if (f) r.flow = f; else delete r.flow; return r; }); }}>{o.flow ? o.flow + " " + d.unit : d.unit}</button>
               )}
               {sized && <>
                 <button style={btn} onClick={() => updInst((v) => ({ ...v, w: Math.max(100, ow - 100) }))}>B −</button>
@@ -1904,8 +1910,8 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
           {selInst && selInst.vk === "pin" && (
             <>
               <div style={{ fontWeight: 600, maxWidth: 420 }}>❓ {selInst.o.tag} <span style={{ fontWeight: 400 }}>{selInst.o.item}</span></div>
-              <button style={btn} onClick={() => { const n = prompt("Frågan:", selInst.o.item || ""); if (n !== null && n.trim()) setTodos((ts) => ts.map((t) => (t.id === selInst.o.id ? { ...t, item: n.trim() } : t))); }}>✎ Text</button>
-              <button style={btn} onClick={() => { const n = prompt("Svar / detaljer:", selInst.o.detail || ""); if (n !== null) setTodos((ts) => ts.map((t) => (t.id === selInst.o.id ? { ...t, detail: n } : t))); }}>✎ Svar</button>
+              <button style={btn} onClick={async () => { const n = await ask("Frågan:", selInst.o.item || ""); if (n !== null && n.trim()) setTodos((ts) => ts.map((t) => (t.id === selInst.o.id ? { ...t, item: n.trim() } : t))); }}>✎ Text</button>
+              <button style={btn} onClick={async () => { const n = await ask("Svar / detaljer:", selInst.o.detail || ""); if (n !== null) setTodos((ts) => ts.map((t) => (t.id === selInst.o.id ? { ...t, detail: n } : t))); }}>✎ Svar</button>
               <select value={selInst.o.status || "Öppen"} onChange={(e) => { const st = e.target.value; setTodos((ts) => ts.map((t) => (t.id === selInst.o.id ? { ...t, status: st } : t))); }} style={{ ...btn, padding: "7px 8px" }}>
                 {["Öppen", "Pågår", "Klar"].map((k) => <option key={k} value={k}>{k}</option>)}
               </select>
@@ -1916,7 +1922,7 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
           {selArea && (
             <>
               <div style={{ fontWeight: 600 }}>▦ {selArea.name || "Yta"} <span style={{ fontFamily: mono, color: blue, fontSize: 13 }}>{fmtM2(areaOf(selArea))}</span></div>
-              <button style={btn} onClick={() => { const n = prompt("Namn:", selArea.name); if (n !== null) { pushUndo(); setAreas((a) => a.map((r) => (r.id === selArea.id ? { ...r, name: n.trim() } : r))); } }}>✎ Namn</button>
+              <button style={btn} onClick={async () => { const n = await ask("Namn:", selArea.name); if (n !== null) { pushUndo(); setAreas((a) => a.map((r) => (r.id === selArea.id ? { ...r, name: n.trim() } : r))); } }}>✎ Namn</button>
               {AREA_KINDS.map(([k, lbl]) => (
                 <button key={k} style={(selArea.kind || "boa") === k ? { ...btnOn, background: blue, borderColor: blue } : btn}
                   onClick={() => { pushUndo(); setAreas((a) => a.map((r) => (r.id === selArea.id ? { ...r, kind: k === "boa" ? undefined : k } : r))); }}>{lbl}</button>

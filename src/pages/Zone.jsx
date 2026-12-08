@@ -1,3 +1,4 @@
+import { ask } from "../ask.jsx";
 import { useState } from "react";
 import { zoneById } from "../data/zones.js";
 import { canEdit } from "../config.js";
@@ -53,7 +54,7 @@ export default function Zone({ zoneId, roomsApi }) {
                 </a>
                 {!ro && <button className="btn small" onClick={() => { setEditing(r.id); setEditName(r.name); }}>Ändra</button>}
                 {!ro && <button className="btn small" onClick={async () => {
-                  const name = prompt("Namn på kopian:", r.name + " v2");
+                  const name = await ask("Namn på kopian:", r.name + " v2");
                   if (name === null) return;
                   const room = await copyRoom(r.id, name.trim() || r.name + " (kopia)");
                   if (room) window.location.hash = "#/rum/" + room.id;

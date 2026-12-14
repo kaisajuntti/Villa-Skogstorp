@@ -18,7 +18,8 @@ export const SECTION_DEFAULTS = {
   w1: 3,        // varav lutande steg överst
   G1: 250,      // stegdjup, raka steg
   wd1: 300,     // stegdjup, lutande steg (gånglinje)
-  head: 2000,   // fri höjd över trappan
+  head: 2000,   // fri höjd under plan 2-trappans undersida (kan vara mindre vid kanten, ~1600)
+  head1: 2000,  // fri höjd över källartrappan mot plan 1-golvets undersida (där man går ned: 2000)
   st: 200,      // plan 2-trappans undersida under nosningen
   winSill: 645, // fönster i trapphallens bakvägg: underkant över plan 1-golvet
   winH: 1800,   // fönsterhöjd
@@ -61,7 +62,7 @@ export function stair1Calc(sec) {
   for (let k = 2; k <= c2.n2 && !found; k++) { const q = pt(k); if (q[1] >= sec.head) { xAuto = prev[0] + (q[0] - prev[0]) * (sec.head - prev[1]) / (q[1] - prev[1]); found = true; } prev = q; }
   if (!found) xAuto = c2.top;
   const x1 = Number.isFinite(sec.top1) ? sec.top1 : xAuto, foot = x1 - L;
-  let kFail = null; for (let k = 1; k <= n1; k++) if (k * R + sec.head > sec.H1 - sec.t) { kFail = k; break; }
+  let kFail = null; for (let k = 1; k <= n1; k++) if (k * R + sec.head1 > sec.H1 - sec.t) { kFail = k; break; }
   const holeLo = foot + (kFail ? D[kFail - 1] : L);
   // plan 1-trappans nosningshöjd vid x (över källargolv), för väggöppningen
   const nosingAt = (x) => { const t = x - foot; if (t <= 0) return 0; if (t >= L) return sec.H1; for (let k = 1; k < n1; k++) if (t < D[k]) return k * R; return sec.H1; };
@@ -188,7 +189,7 @@ export function sectionSvg(sec, mirror = true) {
     if (c.w > 0) { const i0 = c.n1 - c.w; rect(xs(i0), xs(c.n1), (c.n1 - c.w) * c.R - 25, (c.n1 - c.w) * c.R + 25, `fill="#9a4a3a" fill-opacity="0.7"`); text((xs(i0) + xs(c.n1)) / 2, (c.n1 - c.w) * c.R - 260, `${c.w} lutande steg`, { s: 120, c: "#9a4a3a" }); }
     // fri höjd vid toppen
     const hx = c.x1; line(hx, P1, hx, P1 + sec.head, `stroke="#7a2e8c" stroke-width="8"`);
-    text(hx, P1 + sec.head + 110, `fri höjd ${Math.round(sec.head)}`, { s: 120, c: "#7a2e8c" });
+    text(hx, P1 + sec.head + 110, `fri höjd under plan 2-trappa ${Math.round(sec.head)}`, { s: 120, c: "#7a2e8c" });
     const dimH = (xa, xb, y, label) => { line(xa, y, xb, y, `stroke="#5A7A8C" stroke-width="8"`); line(xa, y - 50, xa, y + 50, `stroke="#5A7A8C" stroke-width="8"`); line(xb, y - 50, xb, y + 50, `stroke="#5A7A8C" stroke-width="8"`); text((xa + xb) / 2, y - 190, label, { s: 140, b: 1, c: "#5A7A8C" }); };
     dimH(c.foot, c.x1, 330, `källartrappa: lopp ${Math.round(c.L)}`);
     line(c.foot, 330, c.foot, 0, `stroke="#5A7A8C" stroke-width="5" stroke-dasharray="20 15"`); line(c.x1, 330, c.x1, P1, `stroke="#5A7A8C" stroke-width="5" stroke-dasharray="20 15"`);

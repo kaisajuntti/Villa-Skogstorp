@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useSpace } from "../state.js";
 import { canEdit } from "../config.js";
-import { SECTION_DEFAULTS, normSection, sectionSvg, stair2Calc, stair1Calc } from "../planner/stairSection.js";
+import { SECTION_DEFAULTS, normSection, sectionSvg, stair2Calc, stair1Calc, WINS_DEFAULT } from "../planner/stairSection.js";
 
 const XF = [
   ["xE", "Entré – östra kant", "mm (plan-x)"],
@@ -88,6 +88,16 @@ export default function Stairs() {
           <h3 style={{ margin: "0 0 8px" }}>Hål och väggöppning (röda streck)</h3>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 100px", gap: 6, alignItems: "center" }}>{HOLE.map(field)}</div>
           <p className="sub" style={{ marginBottom: 0 }}>Hålet i plan 1-golvet går in i tillbyggnaden, och väggen mellan trapphall och tillbyggnad tas bort på den höjd trappan behöver. Startvärdena är grovt tagna från din handritade ring.</p>
+        </div>
+        <div className="card" style={{ padding: 12 }}>
+          <h3 style={{ margin: "0 0 8px" }}>Fönster i trapphallen (bakväggen)</h3>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 100px", gap: 6, alignItems: "center" }}>
+            {[["winSill", "Underkant över plan 1-golvet", "mm"], ["winH", "Fönsterhöjd", "mm"]].map((f) => field(f))}
+          </div>
+          <label style={{ display: "block", marginTop: 8, fontSize: 13 }}>Lägen (avstånd från trapphallens västra insida : bredd)
+            <input disabled={ro} value={raw.wins ?? WINS_DEFAULT} onChange={(e) => setSec("wins", e.target.value)} style={{ width: "100%", marginTop: 4 }} />
+          </label>
+          <p className="sub" style={{ marginBottom: 0 }}>Södra väggen (a1) i plan 1 har två fönster: plan-x 7 380–8 530 (1 150) och 9 298–10 452 (1 154).</p>
         </div>
         <div className="card" style={{ padding: 12 }}>
           <h3 style={{ margin: "0 0 8px" }}>Källartrappa</h3>

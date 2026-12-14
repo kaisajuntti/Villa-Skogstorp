@@ -20,13 +20,23 @@ export const SECTION_DEFAULTS = {
   wd1: 300,     // stegdjup, lutande steg (gånglinje)
   head: 2000,   // fri höjd över trappan
   st: 200,      // plan 2-trappans undersida under nosningen
+  winSill: 645, // fönster i trapphallens bakvägg: underkant över plan 1-golvet
+  winH: 1800,   // fönsterhöjd
 };
+// Fönster i trapphallens bakvägg (södra väggen): 'avstånd från trapphallens västra insida : bredd', kommaseparerat (mm).
+// Bakom trappan = trapphallens SÖDRA vägg (a1, y 7 402 i plan 1): två fönster, plan-x 7 380–8 530 och 9 298–10 452
+// (trapphallens västra insida = plan-x 6 599).
+export const WINS_DEFAULT = "781:1150, 2699:1154";
+export function parseWins(str) {
+  return String(str ?? "").split(",").map((p) => p.split(":").map((v) => parseFloat(v.replace(",", ".")))).filter((a) => a.length === 2 && a.every(Number.isFinite)).map(([off, w]) => ({ off, w }));
+}
 const n = (v, d) => { const x = parseFloat(String(v ?? "").replace(",", ".").replace(/\s/g, "")); return Number.isFinite(x) ? x : d; };
 export function normSection(s = {}) {
   const o = {}; for (const k in SECTION_DEFAULTS) o[k] = n(s[k], SECTION_DEFAULTS[k]);
   // Hål i plan 1-golvet och öppning i väggen tillbyggnad | trapphall – standardvärden relativt gränsen xTB (ägarens utkast, ritat för hand)
   o.wLo = n(s.wLo, 0);                  // väggöppningens underkant (höjd över källargolv)
   o.wHi = n(s.wHi, o.H1 + 2100);
+  o.wins = typeof s.wins === "string" ? s.wins : WINS_DEFAULT;
   o.top2 = n(s.top2, o.xTB);            // plan 2-trappans topp (översta stigningen), plan-x; standard = gränsen mot tillbyggnaden
   o.top1 = n(s.top1, NaN);              // källartrappans topp (ingång på plan 1); tomt = tidigast möjliga
   const c1 = stair1Calc(o);
@@ -106,6 +116,21 @@ export function sectionSvg(sec, mirror = true) {
     line(a, y, b, y, `stroke="#33312E" stroke-width="8"`); line(a, y - 60, a, y + 60, `stroke="#33312E" stroke-width="8"`); line(b, y - 60, b, y + 60, `stroke="#33312E" stroke-width="8"`);
     text((a + b) / 2, y + 90, `invändigt ${Math.round(b - a)}`, { b: 1, s: 170 });
   }
+  // fönster i trapphallens bakvägg = södra väggen (syns bakom trappan, sedd från norr)
+  for (const w of parseWins(sec.wins)) {
+    const xa = xTB + w.off, xb = xa + w.w;
+    rect(xa, xb, P1 + sec.winSill, P1 + sec.winSill + sec.winH, `fill="#BFD9EA" fill-opacity="0.75" stroke="#3b6a8a" stroke-width="10"`);
+    text((xa + xb) / 2, P1 + sec.winSill - 170, `${Math.round(xa)}–${Math.round(xb)}`, { s: 105, c: "#3b6a8a" });
+  }
+  {
+    const ws = parseWins(sec.wins)[0];
+    if (ws) {
+      const xv = xTB + ws.off - 140, y1 = P1 + sec.winSill, y2 = y1 + sec.winH;
+      line(xv, P1, xv, y2, `stroke="#3b6a8a" stroke-width="7"`); line(xv - 50, y1, xv + 50, y1, `stroke="#3b6a8a" stroke-width="7"`); line(xv - 50, y2, xv + 50, y2, `stroke="#3b6a8a" stroke-width="7"`);
+      tx.push(`<text transform="translate(${X(xv) - 35},${Y((P1 + y1) / 2)}) rotate(-90)" text-anchor="middle" font-size="110" font-family="ui-monospace,monospace" fill="#3b6a8a">${Math.round(sec.winSill)}</text>`);
+      tx.push(`<text transform="translate(${X(xv) - 35},${Y((y1 + y2) / 2)}) rotate(-90)" text-anchor="middle" font-size="110" font-family="ui-monospace,monospace" fill="#3b6a8a">${Math.round(sec.winH)}</text>`);
+    }
+  }
   // floors
   const floor = (lv, a, b, thick) => rect(a, b, lv - thick, lv, slab);
   floor(0, xW, xE, kt);                       // källarplatta: helt
@@ -137,7 +162,7 @@ export function sectionSvg(sec, mirror = true) {
     const pts = [[c.foot, P1]];
     for (let k = 1; k <= c.n2; k++) { pts.push([xs(k), P1 + k * c.R]); if (k < c.n2) pts.push([xs(k + 1), P1 + k * c.R]); }
     pts.push([xs(c.n2), P1]);
-    g.push(`<polygon points="${pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}" fill="#E4EAED" stroke="#2f7d4f" stroke-width="14" stroke-linejoin="round"/>`);
+    g.push(`<polygon points="${pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}" fill="#E4EAED" fill-opacity="0.55" stroke="#2f7d4f" stroke-width="14" stroke-linejoin="round"/>`);
     const dimH = (xa, xb, y, label, color = "#33312E") => {
       line(xa, y, xb, y, `stroke="${color}" stroke-width="8"`); line(xa, y - 50, xa, y + 50, `stroke="${color}" stroke-width="8"`); line(xb, y - 50, xb, y + 50, `stroke="${color}" stroke-width="8"`);
       text((xa + xb) / 2, y + 90, label, { s: 140, b: 1, c: color });

@@ -28,6 +28,7 @@ export default function Stairs() {
   const x1Auto = X2 - dAuto;                               // källartrappans topp (plan-x) tidigast
   const x1 = String(space?.x1 ?? "").trim() !== "" ? nn(space.x1, x1Auto) : x1Auto;
   const marks = space?.marks || [];
+  const mirror = space?.mirror !== false; // default: sedd från norr, entrén till vänster (som ägarens skiss)
   const geo = {
     t2: X2 - c2.L,                       // trappa 2:s topp
     s1foot: x1 - c1.L,                   // källartrappans fot
@@ -37,7 +38,7 @@ export default function Stairs() {
   const svg = useMemo(() => stairSvg([
     { c: c1, base: 0, x0: x1 - c1.L, dir: 1, up: false, label: "källare" },
     { c: c2, base: c1.H, x0: X2 - c2.L, dir: -1, up: true, label: "plan 2" },
-  ], marks, ANCHORS), [c1, c2, x1, X2, JSON.stringify(marks)]);
+  ], marks, ANCHORS, mirror), [c1, c2, x1, X2, mirror, JSON.stringify(marks)]);
   if (!space) return <div className="page"><p className="sub">Laddar …</p></div>;
   const set = (key, cur) => (k, v) => update({ [key]: { ...cur, [k]: v } });
   const warn = [];
@@ -74,12 +75,13 @@ export default function Stairs() {
   return (
     <div className="page wide">
       <h1>Trappor – sektion</h1>
-      <p className="sub">Sidovy i <b>planritningarnas mått</b> (väst till vänster, x i mm som i planen). Plan 2-trappan stiger åt väster, källartrappan går ned åt väster under den. Lila linjer = fasta punkter i planerna. Rödstreckad linje = fri höjd över nosningarna. Kontrollera krav (BBR 8:23) med KA.</p>
+      <p className="sub">Sidovy i <b>planritningarnas mått</b> (x i mm som i planen; väst är till höger när entrén ligger till vänster, tvärtom om du slår av rutan). Plan 2-trappan stiger åt väster, källartrappan går ned åt väster under den. Lila linjer = fasta punkter i planerna. Rödstreckad linje = fri höjd över nosningarna. Kontrollera krav (BBR 8:23) med KA.</p>
       {warn.map((w, i) => <p key={i} style={{ color: "#9a4a3a", fontSize: 13 }}>⚠ {w}</p>)}
       <div style={{ display: "flex", gap: 6, margin: "6px 0" }}>
         <button onClick={() => setZoom((z) => Math.max(1, z / 1.4))}>−</button>
         <button onClick={() => setZoom((z) => Math.min(6, z * 1.4))}>+</button>
         <button onClick={() => setZoom(1)}>Hela</button>
+        <label style={{ fontSize: 13, alignSelf: "center", marginLeft: 8 }}><input type="checkbox" disabled={ro} checked={mirror} onChange={(e) => update({ mirror: e.target.checked })} /> Entrén till vänster (sedd från norr)</label>
         <span className="sub" style={{ margin: 0, alignSelf: "center" }}>Zoom {r(zoom * 100)} % – dra/rulla för att flytta</span>
       </div>
       <div style={{ overflow: "auto", WebkitOverflowScrolling: "touch", border: "1px solid #ddd" }}>

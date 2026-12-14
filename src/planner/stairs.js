@@ -51,17 +51,19 @@ export function autoDist(c2, st, head) {
 }
 
 // Section drawing (SVG string). stairs = [{c, base, x0, label}] in a shared coordinate system.
-export function stairSvg(list, marks = [], anchors = []) {
+export function stairSvg(list, marks = [], anchors = [], mirror = false) {
   const ax = anchors.map((q) => q.x);
   const W = Math.max(...list.map((s) => s.x0 + s.c.L), ...ax) + 1500;
   const px = (s, X) => (s.dir < 0 ? s.x0 + s.c.L - X : s.x0 + X); // world x of local run position X (from the foot)
   const top = Math.max(...list.map((s) => s.base + s.c.H)) + 1500;
   const mx = marks.map((m) => parseFloat(String(m.from).replace(',', '.'))).filter(Number.isFinite);
   const bot = -1500, left = Math.min(...list.map((s) => s.x0), ...mx, ...ax) - 1500;
-  const out = [];
+  const out = [], texts = [];
+  const tx = (x) => (mirror ? left + W - x : x);
+  const anchor = mirror ? 'end' : 'start';
   const Y = (y) => top - y;
   const line = (x1, y1, x2, y2, st) => out.push(`<line x1="${x1}" y1="${Y(y1)}" x2="${x2}" y2="${Y(y2)}" ${st}/>`);
-  const txt = (x, y, s, o = "") => out.push(`<text x="${x}" y="${Y(y)}" font-size="130" font-family="ui-monospace,monospace" fill="#33312E" ${o}>${s}</text>`);
+  const txt = (x, y, s, o = "") => texts.push(`<text x="${tx(x)}" y="${Y(y)}" text-anchor="${anchor}" font-size="130" font-family="ui-monospace,monospace" fill="#33312E" ${o}>${s}</text>`);
   const rect = (x, y, w, h, st) => out.push(`<rect x="${x}" y="${Y(y + h)}" width="${w}" height="${h}" ${st}/>`);
   const slab = `fill="#C9C4BA" stroke="#33312E" stroke-width="12"`;
   const lowest = Math.min(...list.map((q) => q.base));
@@ -117,7 +119,7 @@ export function stairSvg(list, marks = [], anchors = []) {
     }
     // rise dim
     line(x0 - 200, base, x0 - 200, base + c.H, `stroke="#33312E" stroke-width="8"`);
-    out.push(`<text transform="translate(${x0 - 260},${Y(base + c.H / 2)}) rotate(-90)" font-size="130" font-family="ui-monospace,monospace" fill="#33312E">${Math.round(c.H)}</text>`);
+    texts.push(`<text transform="translate(${tx(x0 - 260)},${Y(base + c.H / 2)}) rotate(-90)" font-size="130" font-family="ui-monospace,monospace" fill="#33312E">${Math.round(c.H)}</text>`);
   }
   // anchors: fixed plan features { x, level 0|1|2, label }
   const lvA = [0, list[0].c.H, list[0].c.H + (list[1] ? list[1].c.H : 0)];
@@ -147,7 +149,8 @@ export function stairSvg(list, marks = [], anchors = []) {
     txt(a + 30, ty, `${m.label || ""} ${Math.round(a)}${open ? " →" : "–" + Math.round(b) + " (" + Math.round(b - a) + ")"}`, `fill="${col}"`);
   });
   const vb = `${left} 0 ${W - left} ${top - bot}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" style="width:100%;height:auto;background:#FAF8F3;border:1px solid #ddd">${out.join("")}</svg>`;
+  const geo = mirror ? `<g transform="translate(${left + W},0) scale(-1,1)">${out.join("")}</g>` : out.join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" style="width:100%;height:auto;background:#FAF8F3;border:1px solid #ddd">${geo}${texts.join("")}</svg>`;
 }
 
 // Fasta punkter i planritningarna (plan 1-/källarkoordinater, mm; väst = lägre x). Källa: u-p1-hela / u-k-hela 2026-12-14.

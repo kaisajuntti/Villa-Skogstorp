@@ -44,11 +44,12 @@ export function autoX1(c2, x2, st, head) {
 }
 
 // Section drawing (SVG string). stairs = [{c, base, x0, label}] in a shared coordinate system.
-export function stairSvg(list) {
+export function stairSvg(list, marks = []) {
   const W = Math.max(...list.map((s) => s.x0 + s.c.L)) + 1800;
   const px = (s, X) => (s.dir < 0 ? s.x0 + s.c.L - X : s.x0 + X); // world x of local run position X (from the foot)
   const top = Math.max(...list.map((s) => s.base + s.c.H)) + 1500;
-  const bot = -1500, left = -1400;
+  const mx = marks.map((m) => parseFloat(String(m.from).replace(',', '.'))).filter(Number.isFinite);
+  const bot = -1500, left = Math.min(-1400, ...mx.map((v) => v - 400));
   const out = [];
   const Y = (y) => top - y;
   const line = (x1, y1, x2, y2, st) => out.push(`<line x1="${x1}" y1="${Y(y1)}" x2="${x2}" y2="${Y(y2)}" ${st}/>`);
@@ -110,6 +111,26 @@ export function stairSvg(list) {
     line(x0 - 200, base, x0 - 200, base + c.H, `stroke="#33312E" stroke-width="8"`);
     out.push(`<text transform="translate(${x0 - 260},${Y(base + c.H / 2)}) rotate(-90)" font-size="130" font-family="ui-monospace,monospace" fill="#33312E">${Math.round(c.H)}</text>`);
   }
+  // markers: { label, level 0|1|2, kind "golv"|"dorr", from, to (blank = open end), h (door height) }
+  const lv = [0, list[0].c.H, list[0].c.H + (list[1] ? list[1].c.H : 0)];
+  const mc = { golv: "#2f7d4f", dorr: "#b06a00" };
+  marks.forEach((m, i) => {
+    const y0 = lv[Number(m.level)] ?? 0, col = mc[m.kind] || mc.golv;
+    const a = parseFloat(String(m.from).replace(",", ".")), bRaw = parseFloat(String(m.to).replace(",", "."));
+    if (!Number.isFinite(a)) return;
+    const open = !Number.isFinite(bRaw);
+    const b = open ? W : bRaw;
+    if (m.kind === "dorr") {
+      const h = parseFloat(String(m.h).replace(",", ".")) || 2100;
+      out.push(`<rect x="${a}" y="${Y(y0 + h)}" width="${b - a}" height="${h}" fill="${col}" fill-opacity="0.12" stroke="${col}" stroke-width="10" stroke-dasharray="40 25"/>`);
+    } else {
+      rect(a, y0 - 90, b - a, 90, `fill="${col}" fill-opacity="0.55" stroke="${col}" stroke-width="8"`);
+    }
+    const ty = y0 + 330 + (i % 3) * 170;
+    line(a, y0, a, ty - 40, `stroke="${col}" stroke-width="6" stroke-dasharray="20 15"`);
+    if (!open) line(b, y0, b, ty - 40, `stroke="${col}" stroke-width="6" stroke-dasharray="20 15"`);
+    txt(a + 30, ty, `${m.label || ""} ${Math.round(a)}${open ? " →" : "–" + Math.round(b) + " (" + Math.round(b - a) + ")"}`, `fill="${col}"`);
+  });
   const vb = `${left} 0 ${W - left} ${top - bot}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" style="width:100%;height:auto;background:#FAF8F3;border:1px solid #ddd">${out.join("")}</svg>`;
 }

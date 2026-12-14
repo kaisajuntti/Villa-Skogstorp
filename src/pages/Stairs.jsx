@@ -25,10 +25,11 @@ export default function Stairs() {
   const x2 = Number(off2) || 0;
   const xAuto = autoX1(c2, x2, st, c1.head);
   const x1 = String(space?.x1 ?? "").trim() !== "" ? Number(space.x1) : xAuto;
+  const marks = space?.marks || [];
   const svg = useMemo(() => stairSvg([
     { c: c1, base: 0, x0: x1, dir: -1, label: "källare" },
     { c: c2, base: c1.H, x0: x2, dir: 1, label: "plan 2" },
-  ]), [c1, c2, x1, x2]);
+  ], marks), [c1, c2, x1, x2, JSON.stringify(marks)]);
   if (!space) return <div className="page"><p className="sub">Laddar …</p></div>;
   const set = (key, cur) => (k, v) => update({ [key]: { ...cur, [k]: v } });
   const warn = [];
@@ -83,6 +84,29 @@ export default function Stairs() {
         <span>Trappans undersida under nosningen (mm)</span>
         <input disabled={ro} inputMode="decimal" value={space.st ?? STAIR_DEFAULTS.st} onChange={(e) => update({ st: e.target.value })} style={{ width: 80 }} />
       </div>
+      <h3 style={{ marginTop: 16 }}>Markeringar (entré, dörrar, källargolv …)</h3>
+      <p className="sub">Läge i sidled i samma mått som ovan (0 = plan 2-trappans fot, höger = positivt). Golv = färgat band på golvnivån, Dörr = öppning med höjd. Lämna "till" tomt = fortsätter.</p>
+      {marks.map((m, i) => {
+        const setM = (k, v) => update({ marks: marks.map((q, j) => (j === i ? { ...q, [k]: v } : q)) });
+        const inp = (k, w) => <input disabled={ro} inputMode="decimal" value={m[k] ?? ""} onChange={(e) => setM(k, e.target.value)} style={{ width: w }} />;
+        return (
+          <div key={i} style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 6, fontSize: 13 }}>
+            <input disabled={ro} value={m.label ?? ""} onChange={(e) => setM("label", e.target.value)} style={{ width: 150 }} />
+            <select disabled={ro} value={m.kind} onChange={(e) => setM("kind", e.target.value)}><option value="golv">Golv</option><option value="dorr">Dörr/hål</option></select>
+            <select disabled={ro} value={m.level} onChange={(e) => setM("level", e.target.value)}><option value="0">Källare</option><option value="1">Plan 1</option><option value="2">Plan 2</option></select>
+            från {inp("from", 70)} till {inp("to", 70)}
+            {m.kind === "dorr" && <>höjd {inp("h", 60)}</>}
+            {!ro && <button onClick={() => update({ marks: marks.filter((_, j) => j !== i) })}>Ta bort</button>}
+          </div>
+        );
+      })}
+      {!ro && (
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          <button onClick={() => update({ marks: [...marks, { label: "Entré", kind: "golv", level: "1", from: "", to: "" }] })}>+ Entré (plan 1)</button>
+          <button onClick={() => update({ marks: [...marks, { label: "Dörr vardagsrum", kind: "dorr", level: "1", from: "", to: "", h: "2100" }] })}>+ Dörr/hål</button>
+          <button onClick={() => update({ marks: [...marks, { label: "Källargolv", kind: "golv", level: "0", from: "", to: "" }] })}>+ Källargolv</button>
+        </div>
+      )}
       <p className="sub">Plan 2-trappans våningshöjd är ett antagande (K: fri höjd plan 1 2 897 + bjälklag 298 = 3 195; arkitektens 3D visar 2 800 fri → 3 098). Bekräfta.</p>
     </div>
   );

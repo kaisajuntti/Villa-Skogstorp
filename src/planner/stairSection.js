@@ -42,7 +42,7 @@ export function normSection(s = {}) {
   o.wins = typeof s.wins === "string" ? s.wins : WINS_DEFAULT;
   o.top2 = n(s.top2, o.xTB);            // plan 2-trappans topp (översta stigningen), plan-x; standard = gränsen mot tillbyggnaden
   o.wd1 = n(s.wd1, NaN);                // stegdjup lutande steg på gånglinjen; tomt = beräknas från trappbredden (90° delat på antalet kilsteg, gånglinje på mitten)
-  o.oxe = n(s.oxe, NaN);                // öppningens östra kant (x); tomt = där fri höjd under trappan är head1
+  o.oxe = n(s.oxe, NaN);                // öppningens östra kant (x); tomt = där källartrappan börjar (topp x1)
   o.top1 = n(s.top1, NaN);              // källartrappans topp (ingång på plan 1); tomt = tidigast möjliga
   const c1 = stair1Calc(o);
   o.holeA = n(s.holeA, c1.x1);          // hål i plan 1-golvet: behövs från trappans topp …
@@ -178,7 +178,7 @@ export function sectionSvg(sec, mirror = true, meta = {}) {
     const underPts = (xA, xB) => { const r = [[xA, under(xA)]]; for (let k = 1; k <= c2.n2; k++) { const x = xs(k); if (x < xA - 0.5 && x > xB + 0.5) r.push([x, under(x)]); } r.push([xB, under(xB)]); return r; };
     const poly = (pts, st) => g.push(`<polygon points="${pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}" ${st}/>`);
     // vägg under trappan (från plan 1-golvet upp till trappans undersida) med en vanlig öppning
-    const xe = Math.min(c2.foot, Number.isFinite(sec.oxe) ? sec.oxe : c1.xHead1), xw = Math.max(c2.top, xe - sec.ow);
+    const xe = Math.min(c2.foot, Number.isFinite(sec.oxe) ? sec.oxe : c1.x1), xw = Math.max(c2.top, xe - sec.ow);
     const wallSt = `fill="#E6E1D7" stroke="${INK}" stroke-width="12" stroke-linejoin="round"`;
     for (const [xa, xb] of [[c2.foot, xe], [xw, c2.top]]) if (xa - xb > 1) poly([[xa, P1], ...underPts(xa, xb), [xb, P1]], wallSt);
     // trappkroppen: mellan trampornas nosningslinje och undersidan
@@ -310,7 +310,7 @@ export function sectionSvg(sec, mirror = true, meta = {}) {
     KV("Vägg från plan 1-golv upp till", "trappans undersida");
     KV("③ Öppning (vanlig, ingen dörr)", `${nf(open2.xe - open2.xw)} bred`);
     KV("   läge (x)", `${nf(open2.xw)}–${nf(open2.xe)}`);
-    KV("   fri höjd östra kanten", nf(open2.ue - P1), { c: open2.ue - P1 >= sec.head1 - 1 ? "#1f7a3a" : "#c0392b" });
+    KV("   fri höjd östra kanten", nf(open2.ue - P1), { c: open2.ue - P1 >= sec.head - 1 ? "#1f7a3a" : "#c0392b" });
     KV("   fri höjd västra kanten", nf(open2.uw - P1));
     KV("Fönster bakom väggen", "streckade");
   }

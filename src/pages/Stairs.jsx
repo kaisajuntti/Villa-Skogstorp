@@ -28,7 +28,7 @@ const ST1 = [
   ["st", "Plan 2-trappans undersida under nosningen", "mm"],
   ["top1", "Källartrappans topp (tomt = tidigast möjliga)", "mm (x)"],
   ["ow", "Öppning i väggen under plan 2-trappan: bredd", "mm"],
-  ["oxe", "Öppningens östra kant (tomt = där fri höjd = kravet mot plan 1-golvet)", "mm (x)"],
+  ["oxe", "Öppningens östra kant (tomt = där källartrappan börjar)", "mm (x)"],
 ];
 const ST2 = [
   ["n2", "Antal stigningar", "st"],
@@ -70,7 +70,7 @@ export default function Stairs() {
     doc.addImage(dataUrl, "JPEG", m, m, w, h);
     doc.save("Trappsektion_Villa_Skogstorp.pdf");
   };
-  { const xe = Math.min(c2.foot, Number.isFinite(sec.oxe) ? sec.oxe : c1.xHead1);
+  { const xe = Math.min(c2.foot, Number.isFinite(sec.oxe) ? sec.oxe : c1.x1);
     if (c1.x1 > xe + 1) warn.push(`Källartrappans topp (x ${Math.round(c1.x1)}) ligger ${Math.round(c1.x1 - xe)} mm öster om öppningens östra kant (x ${Math.round(xe)}): den delen av trappan hamnar bakom stängd vägg. Sätt fri höjd under plan 2-trappan till ${Math.round(sec.head1)} eller flytta öppningen.`); }
   const setSec = (k, v) => update({ sec: { ...raw, [k]: v } });
   const field = ([k, label, unit]) => (

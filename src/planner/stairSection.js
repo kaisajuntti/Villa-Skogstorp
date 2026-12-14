@@ -136,16 +136,14 @@ export function sectionSvg(sec, mirror = true, meta = {}) {
   // ---- väggar (band) ----
   const wallBand = `fill="#8c887f" fill-opacity="0.55" stroke="${INK}" stroke-width="6"`;
   rect(xW, xW + wW, bot + 300, P2 + 1100, wallBand);
-  if (wLo > bot + 300) rect(xTB - wTB, xTB, bot + 300, wLo, wallBand);
-  rect(xTB - wTB, xTB, wHi, P2 + 1100, wallBand);
-  rect(xTB - wTB, xTB, wLo, wHi, red);
-  badge(xTB - wTB / 2, wHi - 260, "②");
-  dimV(xTB - wTB - 200, wLo, wHi, `vägg bort ${nf(wHi - wLo)}`, "#c0392b", { dx: -150 });
+  // väggen mot trapphallen finns inte på plan 1 i den här sektionen: bara källarvägg under och vägg över plan 2-golvet
+  rect(xTB - wTB, xTB, bot + 300, wLo, wallBand);
+  rect(xTB - wTB, xTB, P2, P2 + 1100, wallBand);
   // ---- fönster i södra väggen (bakom trappan) ----
   for (const w of wins) {
     const xa = xTB + w.off, xb = xa + w.w;
     rect(xa, xb, P1 + sec.winSill, P1 + sec.winSill + sec.winH, `fill="#BFD9EA" fill-opacity="0.75" stroke="#3b6a8a" stroke-width="10"`);
-    badge((xa + xb) / 2, P1 + sec.winSill + sec.winH / 2, "③", "#3b6a8a");
+    badge((xa + xb) / 2, P1 + sec.winSill + sec.winH / 2, "②", "#3b6a8a");
   }
   if (wins[0]) {
     const xv = xTB + wins[0].off - 150, y1 = P1 + sec.winSill, y2 = y1 + sec.winH;
@@ -260,12 +258,10 @@ export function sectionSvg(sec, mirror = true, meta = {}) {
     KV("Mäts lodrätt från nosningslinjen", "", { b: false });
     KV("Plan 2-trappans undersida", `${nf(sec.st)} under nosning`);
   }
-  H("HÅL OCH ÖPPNINGAR", "#c0392b");
+  H("HÅL OCH FÖNSTER", "#c0392b");
   KV("① Hål i plan 1-golv", `${nf(hHi - hLo)} långt`);
   KV("   läge (x)", `${nf(hLo)}–${nf(hHi)}`);
-  KV("② Vägg bort mot tillbyggnad", `${nf(wLo)}–${nf(wHi)} höjd`);
-  KV("   väggtjocklek", nf(wTB));
-  KV("③ Fönster södra vägg, underkant", `${nf(sec.winSill)} över plan 1`);
+  KV("② Fönster södra vägg, underkant", `${nf(sec.winSill)} över plan 1`);
   KV("   fönsterhöjd", nf(sec.winH));
   wins.forEach((w, i) => KV(`   fönster ${i + 1} (x)`, `${nf(xTB + w.off)}–${nf(xTB + w.off + w.w)} (${nf(w.w)})`));
   H("HÖJDER OCH GOLV", INK);

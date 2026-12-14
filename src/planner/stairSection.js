@@ -63,10 +63,19 @@ export function stair1Calc(sec) {
   if (!found) xAuto = c2.top;
   const x1 = Number.isFinite(sec.top1) ? sec.top1 : xAuto, foot = x1 - L;
   let kFail = null; for (let k = 1; k <= n1; k++) if (k * R + sec.head1 > sec.H1 - sec.t) { kFail = k; break; }
-  const holeLo = foot + (kFail ? D[kFail - 1] : L);
+  // nosningslinjens höjd över källargolvet vid x (rät linje mellan nosningarna)
+  const lineAt = (x) => { const t = x - foot; if (t <= 0) return 0; if (t >= L) return sec.H1; for (let k = 1; k < n1; k++) if (t < D[k]) return k * R + R * (t - D[k - 1]) / (D[k] - D[k - 1]); return sec.H1; };
+  // hålet i plan 1-golvet börjar där fri höjd mot golvets undersida precis är head1
+  const lim = sec.H1 - sec.t - sec.head1;
+  let holeLo = x1;
+  if (lineAt(foot) > lim) holeLo = foot;
+  else for (let k = 1; k < n1; k++) { const a = k * R, b = (k + 1) * R; if (b > lim) { holeLo = foot + D[k - 1] + (D[k] - D[k - 1]) * (lim - a) / (b - a); break; } }
+  // plan 2-trappans undersida (höjd över källargolvet) vid x
+  const c2u = stair2Calc(sec);
+  const under2At = (x) => { const pts = []; for (let k = 1; k <= c2u.n2; k++) pts.push([c2u.foot - c2u.D[k - 1], sec.H1 + k * c2u.R - sec.st]); for (let i = 0; i < pts.length - 1; i++) { const [xa, ya] = pts[i], [xb, yb] = pts[i + 1]; if (x <= xa && x >= xb) return ya + (yb - ya) * (xa - x) / (xa - xb); } return NaN; };
   // plan 1-trappans nosningshöjd vid x (över källargolv), för väggöppningen
   const nosingAt = (x) => { const t = x - foot; if (t <= 0) return 0; if (t >= L) return sec.H1; for (let k = 1; k < n1; k++) if (t < D[k]) return k * R; return sec.H1; };
-  return { n1, w, R, depths, D, L, x1, xAuto, foot, holeLo, kFail, nosingAt, twoRG: 2 * R + sec.G1, angle: Math.atan2(R, sec.G1) * 180 / Math.PI, straight: n1 - 1 - w };
+  return { n1, w, R, depths, D, L, x1, xAuto, foot, holeLo, kFail, nosingAt, lineAt, under2At, twoRG: 2 * R + sec.G1, angle: Math.atan2(R, sec.G1) * 180 / Math.PI, straight: n1 - 1 - w };
 }
 
 // Plan 2-trappan: foten i entrén, stiger mot tillbyggnaden, avsats överst ett steg under övre golvet.
@@ -79,130 +88,196 @@ export function stair2Calc(sec) {
   return { n2, R, depths, D, L, foot, top: sec.top2, twoRG: 2 * R + sec.G2, angle: Math.atan2(R, sec.G2) * 180 / Math.PI, straight: n2 - 1 - (land ? 1 : 0) };
 }
 
-export function sectionSvg(sec, mirror = true) {
+const nf = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+const df = (n) => (Math.round(n * 10) / 10).toString().replace(".", ",");
+
+// meta = { title, date } – skrivs i marginalen. Ritningen = sektion sedd från norr; marginalen till höger = sammanfattning.
+export function sectionSvg(sec, mirror = true, meta = {}) {
   const { xW, xTB, xTE, xE, H1, H2, t, kt, wW, wTB, holeA, holeB, wLo, wHi } = sec;
   const hLo = Math.min(holeA, holeB), hHi = Math.max(holeA, holeB);
   const left = xW - 900, right = xE + 2500;
   const P1 = H1, P2 = H1 + H2;
-  const top = P2 + 1700, bot = -kt - 1000;
-  const W = right - left;
+  const top = P2 + 2300, bot = -kt - 2500;
+  const W = right - left, PW = 6200, px0 = right + 400;
   const X = (x) => (mirror ? left + right - x : x); // mirrored x for geometry
   const Y = (y) => top - y;
   const g = [], tx = [];
+  const INK = "#33312E";
   const line = (x1, y1, x2, y2, st) => g.push(`<line x1="${X(x1)}" y1="${Y(y1)}" x2="${X(x2)}" y2="${Y(y2)}" ${st}/>`);
   const rect = (xa, xb, ya, yb, st) => g.push(`<rect x="${Math.min(X(xa), X(xb))}" y="${Y(Math.max(ya, yb))}" width="${Math.abs(xb - xa)}" height="${Math.abs(yb - ya)}" ${st}/>`);
-  const text = (x, y, s, o = {}) => tx.push(`<text x="${X(x)}" y="${Y(y)}" text-anchor="${o.a || "middle"}" font-size="${o.s || 150}" font-weight="${o.b ? 700 : 400}" font-family="ui-monospace,monospace" fill="${o.c || "#33312E"}">${s}</text>`);
-  const slab = `fill="#C9C4BA" stroke="#33312E" stroke-width="12"`;
+  const text = (x, y, s, o = {}) => tx.push(`<text x="${X(x)}" y="${Y(y)}" text-anchor="${o.a || "middle"}" font-size="${o.s || 150}" font-weight="${o.b ? 700 : 400}" font-family="ui-monospace,monospace" fill="${o.c || INK}" paint-order="stroke" stroke="#FAF8F3" stroke-width="45" stroke-linejoin="round">${s}</text>`);
+  const vtext = (x, ymid, s, o = {}) => tx.push(`<text transform="translate(${X(x)},${Y(ymid)}) rotate(-90)" text-anchor="middle" font-size="${o.s || 150}" font-weight="${o.b ? 700 : 400}" font-family="ui-monospace,monospace" fill="${o.c || INK}" paint-order="stroke" stroke="#FAF8F3" stroke-width="45" stroke-linejoin="round">${s}</text>`);
+  const badge = (x, y, n, c = "#c0392b") => { g.push(`<circle cx="${X(x)}" cy="${Y(y)}" r="125" fill="#fff" stroke="${c}" stroke-width="12"/>`); tx.push(`<text x="${X(x)}" y="${Y(y) + 52}" text-anchor="middle" font-size="150" font-weight="700" font-family="ui-monospace,monospace" fill="${c}">${n}</text>`); };
+  const dimH = (xa, xb, y, label, color = INK, o = {}) => {
+    line(xa, y, xb, y, `stroke="${color}" stroke-width="8"`); line(xa, y - 55, xa, y + 55, `stroke="${color}" stroke-width="8"`); line(xb, y - 55, xb, y + 55, `stroke="${color}" stroke-width="8"`);
+    text((xa + xb) / 2, y + (o.below ? -190 : 90), label, { s: o.s || 140, b: 1, c: color });
+  };
+  const dimV = (x, y1, y2, label, color = INK, o = {}) => {
+    line(x, y1, x, y2, `stroke="${color}" stroke-width="8"`); line(x - 55, y1, x + 55, y1, `stroke="${color}" stroke-width="8"`); line(x - 55, y2, x + 55, y2, `stroke="${color}" stroke-width="8"`);
+    vtext(x + (o.dx ?? -150), (y1 + y2) / 2, label, { s: o.s || 160, b: 1, c: color });
+  };
+  const ext = (x, y1, y2, color) => line(x, y1, x, y2, `stroke="${color}" stroke-width="5" stroke-dasharray="20 15"`);
+  const slab = `fill="#C9C4BA" stroke="${INK}" stroke-width="12"`;
+  const red = `fill="none" stroke="#c0392b" stroke-width="12" stroke-dasharray="40 25"`;
+  const c2 = stair2Calc(sec), c1 = stair1Calc(sec);
+  const wins = parseWins(sec.wins);
+
+  // ---- block bands + names ----
   const blocks = [
     { name: "TILLBYGGNAD", a: xW, b: xTB, c: "#5A7A8C" },
     { name: "TRAPPHALL", a: xTB, b: xTE, c: "#9a4a3a" },
     { name: "ENTRÉ", a: xTE, b: xE, c: "#2f7d4f" },
   ];
-  // block bands (background) + names
   for (const bl of blocks) {
-    rect(bl.a, bl.b, bot + 300, top - 800, `fill="${bl.c}" fill-opacity="0.08"`);
+    rect(bl.a, bl.b, bot + 300, P2 + 1100, `fill="${bl.c}" fill-opacity="0.08"`);
     text((bl.a + bl.b) / 2, top - 330, bl.name, { b: 1, s: 210, c: bl.c });
-    text((bl.a + bl.b) / 2, top - 600, bl.name === "TILLBYGGNAD" ? `${Math.round(bl.b - bl.a)} ute · ${Math.round(xTB - wTB - xW - wW)} inne` : `${Math.round(bl.b - bl.a)} mm bred`, { s: 140, c: bl.c });
+    text((bl.a + bl.b) / 2, top - 600, bl.name === "TILLBYGGNAD" ? `${nf(bl.b - bl.a)} ute · ${nf(xTB - wTB - xW - wW)} inne` : `${nf(bl.b - bl.a)} mm bred`, { s: 140, c: bl.c });
   }
-  // tillbyggnadens väggar (väst + mot trapphallen) som band, med invändigt mått
-  const wallBand = `fill="#8c887f" fill-opacity="0.55" stroke="#33312E" stroke-width="6"`;
-  rect(xW, xW + wW, bot + 300, top - 800, wallBand);
-  // väggen mot trapphallen, med öppning wLo–wHi (borttagen vägg)
+  // ---- väggar (band) ----
+  const wallBand = `fill="#8c887f" fill-opacity="0.55" stroke="${INK}" stroke-width="6"`;
+  rect(xW, xW + wW, bot + 300, P2 + 1100, wallBand);
   if (wLo > bot + 300) rect(xTB - wTB, xTB, bot + 300, wLo, wallBand);
-  rect(xTB - wTB, xTB, wHi, top - 800, wallBand);
-  rect(xTB - wTB, xTB, wLo, wHi, `fill="none" stroke="#c0392b" stroke-width="12" stroke-dasharray="40 25"`);
-  text(xTB - wTB / 2, wHi + 110, `vägg bort ${Math.round(wLo)}–${Math.round(wHi)}`, { s: 120, c: "#c0392b" });
-  {
-    const a = xW + wW, b = xTB - wTB, y = bot + 640;
-    line(a, y, b, y, `stroke="#33312E" stroke-width="8"`); line(a, y - 60, a, y + 60, `stroke="#33312E" stroke-width="8"`); line(b, y - 60, b, y + 60, `stroke="#33312E" stroke-width="8"`);
-    text((a + b) / 2, y + 90, `invändigt ${Math.round(b - a)}`, { b: 1, s: 170 });
-  }
-  // fönster i trapphallens bakvägg = södra väggen (syns bakom trappan, sedd från norr)
-  for (const w of parseWins(sec.wins)) {
+  rect(xTB - wTB, xTB, wHi, P2 + 1100, wallBand);
+  rect(xTB - wTB, xTB, wLo, wHi, red);
+  badge(xTB - wTB / 2, wHi - 260, "②");
+  dimV(xTB - wTB - 200, wLo, wHi, `vägg bort ${nf(wHi - wLo)}`, "#c0392b", { dx: -150 });
+  // ---- fönster i södra väggen (bakom trappan) ----
+  for (const w of wins) {
     const xa = xTB + w.off, xb = xa + w.w;
     rect(xa, xb, P1 + sec.winSill, P1 + sec.winSill + sec.winH, `fill="#BFD9EA" fill-opacity="0.75" stroke="#3b6a8a" stroke-width="10"`);
-    text((xa + xb) / 2, P1 + sec.winSill - 170, `${Math.round(xa)}–${Math.round(xb)}`, { s: 105, c: "#3b6a8a" });
+    badge((xa + xb) / 2, P1 + sec.winSill + sec.winH / 2, "③", "#3b6a8a");
   }
-  {
-    const ws = parseWins(sec.wins)[0];
-    if (ws) {
-      const xv = xTB + ws.off - 140, y1 = P1 + sec.winSill, y2 = y1 + sec.winH;
-      line(xv, P1, xv, y2, `stroke="#3b6a8a" stroke-width="7"`); line(xv - 50, y1, xv + 50, y1, `stroke="#3b6a8a" stroke-width="7"`); line(xv - 50, y2, xv + 50, y2, `stroke="#3b6a8a" stroke-width="7"`);
-      tx.push(`<text transform="translate(${X(xv) - 35},${Y((P1 + y1) / 2)}) rotate(-90)" text-anchor="middle" font-size="110" font-family="ui-monospace,monospace" fill="#3b6a8a">${Math.round(sec.winSill)}</text>`);
-      tx.push(`<text transform="translate(${X(xv) - 35},${Y((y1 + y2) / 2)}) rotate(-90)" text-anchor="middle" font-size="110" font-family="ui-monospace,monospace" fill="#3b6a8a">${Math.round(sec.winH)}</text>`);
-    }
+  if (wins[0]) {
+    const xv = xTB + wins[0].off - 150, y1 = P1 + sec.winSill, y2 = y1 + sec.winH;
+    dimV(xv, P1, y1, `${nf(sec.winSill)}`, "#3b6a8a", { s: 115 });
+    dimV(xv, y1, y2, `${nf(sec.winH)}`, "#3b6a8a", { s: 115 });
   }
-  // floors
-  const floor = (lv, a, b, thick) => rect(a, b, lv - thick, lv, slab);
-  floor(0, xW, xE, kt);                       // källarplatta: helt
-  floor(P1, xW, hLo, t);                      // plan 1: golv, utom hålet
+  // ---- golv ----
+  const floor = (lv, a, b, th) => rect(a, b, lv - th, lv, slab);
+  floor(0, xW, xE, kt);
+  floor(P1, xW, hLo, t);
   floor(P1, hHi, xE, t);
-  rect(hLo, hHi, P1 - t, P1, `fill="none" stroke="#c0392b" stroke-width="12" stroke-dasharray="40 25"`);
-  text((hLo + hHi) / 2, P1 + 110, `hål i plan 1-golv x ${Math.round(hLo)}–${Math.round(hHi)} (${Math.round(hHi - hLo)} långt)`, { s: 140, b: 1, c: "#c0392b" });
-  floor(P2, xW, xTB, t);                      // plan 2: över tillbyggnaden
-  floor(P2, xTE, xE, t);                      // plan 2: över entrén
-  // (inget golv plan 2 över trapphallen: öppet upp mot taket)
-  tx.push(`<text x="${X((xTB + xTE) / 2)}" y="${Y(P2 + t / 2 + 90)}" text-anchor="middle" font-size="150" fill="#9a4a3a" font-family="ui-monospace,monospace">ingen bjälklag – öppet</text>`);
-  // level lines + labels (left margin = west side; labels on the outer edge)
+  rect(hLo, hHi, P1 - t, P1, red);
+  badge((hLo + hHi) / 2, P1 - t / 2, "①");
+  floor(P2, xW, xTB, t);
+  floor(P2, xTE, xE, t);
+  text((xTB + xTE) / 2, P2 + 230, "inget golv plan 2 – öppet över trapphallen", { s: 130, c: "#9a4a3a" });
+  // ---- nivålinjer ----
   for (const [lv, label] of [[0, "KÄLLARE golv"], [P1, "PLAN 1 golv"], [P2, "PLAN 2 golv"]]) {
-    line(xW - 400, lv, xE + 400, lv, `stroke="#33312E" stroke-width="6" stroke-dasharray="40 30"`);
-    text(xE + 420, lv + 60, `${label} +${lv}`, { a: mirror ? "end" : "start", s: 140 });
+    line(xW - 400, lv, xE + 400, lv, `stroke="${INK}" stroke-width="6" stroke-dasharray="40 30"`);
+    text(xE + 420, lv + 60, `${label} +${nf(lv)}`, { a: mirror ? "end" : "start", s: 140 });
   }
-  // height dims
-  const dimV = (x, y1, y2, label) => {
-    line(x, y1, x, y2, `stroke="#33312E" stroke-width="8"`);
-    line(x - 60, y1, x + 60, y1, `stroke="#33312E" stroke-width="8"`);
-    line(x - 60, y2, x + 60, y2, `stroke="#33312E" stroke-width="8"`);
-    tx.push(`<text transform="translate(${X(x) - 40},${Y((y1 + y2) / 2)}) rotate(-90)" text-anchor="middle" font-size="170" font-weight="700" font-family="ui-monospace,monospace" fill="#33312E">${label}</text>`);
-  };
-  dimV(xW - 250, 0, P1, H1);
-  dimV(xW - 250, P1, P2, H2);
-  // plan 2-trappan
+  dimV(xW - 250, 0, P1, nf(H1), INK, { s: 170 });
+  dimV(xW - 250, P1, P2, nf(H2), INK, { s: 170 });
+  // ---- plan 2-trappan ----
   {
-    const c = stair2Calc(sec), xs = (k) => c.foot - c.D[k - 1]; // x för stigning k
-    const pts = [[c.foot, P1]];
-    for (let k = 1; k <= c.n2; k++) { pts.push([xs(k), P1 + k * c.R]); if (k < c.n2) pts.push([xs(k + 1), P1 + k * c.R]); }
-    pts.push([xs(c.n2), P1]);
+    const xs = (k) => c2.foot - c2.D[k - 1];
+    const pts = [[c2.foot, P1]];
+    for (let k = 1; k <= c2.n2; k++) { pts.push([xs(k), P1 + k * c2.R]); if (k < c2.n2) pts.push([xs(k + 1), P1 + k * c2.R]); }
+    pts.push([xs(c2.n2), P1]);
     g.push(`<polygon points="${pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}" fill="#E4EAED" fill-opacity="0.55" stroke="#2f7d4f" stroke-width="14" stroke-linejoin="round"/>`);
-    const dimH = (xa, xb, y, label, color = "#33312E") => {
-      line(xa, y, xb, y, `stroke="${color}" stroke-width="8"`); line(xa, y - 50, xa, y + 50, `stroke="${color}" stroke-width="8"`); line(xb, y - 50, xb, y + 50, `stroke="${color}" stroke-width="8"`);
-      text((xa + xb) / 2, y + 90, label, { s: 140, b: 1, c: color });
-    };
-    dimH(c.top, c.foot, P2 + 520, `plan 2-trappa: lopp ${Math.round(c.L)}`, "#2f7d4f");
-    line(c.top, P2 + 520, c.top, P2, `stroke="#2f7d4f" stroke-width="5" stroke-dasharray="20 15"`); line(c.foot, P2 + 520, c.foot, P1 + c.R, `stroke="#2f7d4f" stroke-width="5" stroke-dasharray="20 15"`);
-    text(c.foot, P2 + 880, `fot x ${Math.round(c.foot)}`, { b: 1, s: 150, c: "#2f7d4f" });
-    text(c.top, P2 + 880, `topp x ${Math.round(c.top)}`, { b: 1, s: 150, c: "#2f7d4f" });
-    // avsats
-    if (sec.land2 > 0) dimH(c.top, c.top + sec.land2, P2 - 330, `avsats ${Math.round(sec.land2)}`, "#2f7d4f");
+    const yC = P2 + 450, yT = P2 + 880;
+    const land = sec.land2 > 0 ? sec.land2 : 0;
+    if (land) dimH(c2.top, c2.top + land, yC, `avsats ${nf(land)}`, "#2f7d4f", { s: 125 });
+    dimH(c2.top + land, c2.foot, yC, `${c2.straight} raka steg × ${nf(sec.G2)}`, "#2f7d4f", { s: 125 });
+    dimH(c2.top, c2.foot, yT, `PLAN 2-TRAPPA: lopp ${nf(c2.L)} · ${c2.n2} × ${df(c2.R)}`, "#2f7d4f");
+    ext(c2.top, yT, P2, "#2f7d4f"); ext(c2.foot, yT, P1 + c2.R, "#2f7d4f");
+    text(c2.foot, P2 + 1250, `fot x ${nf(c2.foot)}`, { b: 1, s: 150, c: "#2f7d4f" });
+    text(c2.top, P2 + 1250, `topp x ${nf(c2.top)}`, { b: 1, s: 150, c: "#2f7d4f" });
   }
-  // källartrappan (går ned åt tillbyggnaden under plan 2-trappan)
+  // ---- källartrappan ----
   {
-    const c = stair1Calc(sec), c2 = stair2Calc(sec);
-    // plan 2-trappans undersida (fri höjd räknas härifrån)
     const up = []; for (let k = 1; k <= c2.n2; k++) up.push([c2.foot - c2.D[k - 1], P1 + k * c2.R - sec.st]);
     g.push(`<polyline points="${up.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}" fill="none" stroke="#7a2e8c" stroke-width="8" stroke-dasharray="30 24"/>`);
-    const xs = (k) => c.foot + c.D[k - 1];
-    const pts = [[c.foot, 0]];
-    for (let k = 1; k <= c.n1; k++) { pts.push([xs(k), k * c.R]); if (k < c.n1) pts.push([xs(k + 1), k * c.R]); }
-    pts.push([xs(c.n1), 0]);
+    const xs = (k) => c1.foot + c1.D[k - 1];
+    const pts = [[c1.foot, 0]];
+    for (let k = 1; k <= c1.n1; k++) { pts.push([xs(k), k * c1.R]); if (k < c1.n1) pts.push([xs(k + 1), k * c1.R]); }
+    pts.push([xs(c1.n1), 0]);
     g.push(`<polygon points="${pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}" fill="#E4EAED" stroke="#5A7A8C" stroke-width="14" stroke-linejoin="round"/>`);
-    if (c.w > 0) { const i0 = c.n1 - c.w; rect(xs(i0), xs(c.n1), (c.n1 - c.w) * c.R - 25, (c.n1 - c.w) * c.R + 25, `fill="#9a4a3a" fill-opacity="0.7"`); text((xs(i0) + xs(c.n1)) / 2, (c.n1 - c.w) * c.R - 260, `${c.w} lutande steg`, { s: 120, c: "#9a4a3a" }); }
-    // fri höjd vid toppen
-    const hx = c.x1; line(hx, P1, hx, P1 + sec.head, `stroke="#7a2e8c" stroke-width="8"`);
-    text(hx, P1 + sec.head + 110, `fri höjd under plan 2-trappa ${Math.round(sec.head)}`, { s: 120, c: "#7a2e8c" });
-    const dimH = (xa, xb, y, label) => { line(xa, y, xb, y, `stroke="#5A7A8C" stroke-width="8"`); line(xa, y - 50, xa, y + 50, `stroke="#5A7A8C" stroke-width="8"`); line(xb, y - 50, xb, y + 50, `stroke="#5A7A8C" stroke-width="8"`); text((xa + xb) / 2, y - 190, label, { s: 140, b: 1, c: "#5A7A8C" }); };
-    dimH(c.foot, c.x1, 330, `källartrappa: lopp ${Math.round(c.L)}`);
-    line(c.foot, 330, c.foot, 0, `stroke="#5A7A8C" stroke-width="5" stroke-dasharray="20 15"`); line(c.x1, 330, c.x1, P1, `stroke="#5A7A8C" stroke-width="5" stroke-dasharray="20 15"`);
-    text(c.foot, 330 + 130, `fot x ${Math.round(c.foot)}`, { b: 1, s: 150, c: "#5A7A8C" });
-    text(c.x1, P1 - 330, `topp x ${Math.round(c.x1)}`, { b: 1, s: 150, c: "#5A7A8C" });
+    if (c1.w > 0) { const i0 = c1.n1 - c1.w; rect(xs(i0), xs(c1.n1), i0 * c1.R - 25, i0 * c1.R + 25, `fill="#9a4a3a" fill-opacity="0.7"`); }
+    // fri höjd 1: mot plan 1-golvets undersida, vid hålets västra kant
+    {
+      const yb = c1.lineAt(hLo), yt = P1 - t, free = yt - yb, ok = free >= sec.head1 - 1, col = ok ? "#1f7a3a" : "#c0392b";
+      dimV(hLo + 120, yb, yt, `fri höjd ${nf(free)}`, col, { dx: 55, s: 150 });
+      ext(hLo, yb, yt, col);
+    }
+    // fri höjd 2: under plan 2-trappans undersida vid källartrappans topp
+    {
+      const u = c1.under2At(c1.x1), free = Number.isFinite(u) ? u - P1 : sec.head, ok = free >= sec.head - 1, col = ok ? "#7a2e8c" : "#c0392b";
+      dimV(c1.x1 - 120, P1, P1 + free, `fri höjd ${nf(free)}`, col, { dx: -150, s: 150 });
+    }
+    // x-kedjor under ritningen
+    const r1 = -kt - 520, r2 = -kt - 960, r3 = -kt - 1400;
+    dimH(c1.foot, c1.x1, r1, `KÄLLARTRAPPA: lopp ${nf(c1.L)} · ${c1.n1} × ${df(c1.R)} · fot x ${nf(c1.foot)} · topp x ${nf(c1.x1)}`, "#5A7A8C", { below: true });
+    ext(c1.foot, r1, 0, "#5A7A8C"); ext(c1.x1, r1, P1, "#5A7A8C");
+    dimH(hLo, hHi, r2, `① HÅL I PLAN 1-GOLV: ${nf(hHi - hLo)} (x ${nf(hLo)}–${nf(hHi)})`, "#c0392b", { below: true });
+    ext(hLo, r2, P1 - t, "#c0392b"); ext(hHi, r2, P1 - t, "#c0392b");
+    const a = xW + wW, b = xTB - wTB;
+    dimH(a, b, r3, `invändigt ${nf(b - a)}`, INK, { below: true });
+    ext(a, r3, 0, "#999"); ext(b, r3, 0, "#999");
   }
-  // boundaries: big vertical lines + big x labels at bottom
-  const bnd = [[xW, "tillbyggnad väst"], [xTB, "tillbyggnad | trapphall"], [xTE, "trapphall | entré"], [xE, "entré öst"]];
-  bnd.forEach(([x, label], i) => {
-    line(x, bot + 300, x, top - 800, `stroke="#33312E" stroke-width="14"`);
-    text(x, bot + 120 - (i % 2) * 260, `x ${Math.round(x)}`, { b: 1, s: 190 });
+  // ---- gränser + x-etiketter ----
+  [[xW, 0], [xTB, 1], [xTE, 0], [xE, 1]].forEach(([x, k]) => {
+    line(x, bot + 300, x, P2 + 1100, `stroke="${INK}" stroke-width="14"`);
+    text(x, bot + 150 + k * 280, `x ${nf(x)}`, { b: 1, s: 190 });
   });
-  const vb = `${left} 0 ${W} ${top - bot + 400}`;
-  const grp = mirror ? g.join("") : g.join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" style="width:100%;height:auto;background:#FAF8F3;border:1px solid #ddd">${grp}${tx.join("")}</svg>`;
+
+  // ---- marginal (sammanfattning) ----
+  let py = 450;
+  const rows = [];
+  const P = (s, o = {}) => { py += o.dy ?? 0; rows.push(`<text x="${px0}" y="${py}" font-size="${o.s || 135}" font-weight="${o.b ? 700 : 400}" font-family="ui-monospace,monospace" fill="${o.c || INK}">${s}</text>`); py += o.h || 185; };
+  const KV = (k, v, o = {}) => { rows.push(`<text x="${px0}" y="${py}" font-size="135" font-family="ui-monospace,monospace" fill="${INK}">${k}</text><text x="${px0 + PW - 200}" y="${py}" text-anchor="end" font-size="135" font-weight="${o.b === false ? 400 : 700}" font-family="ui-monospace,monospace" fill="${o.c || INK}">${v}</text>`); py += 175; };
+  const H = (s, c) => { py += 120; rows.push(`<rect x="${px0 - 80}" y="${py - 150}" width="${PW}" height="215" fill="${c}" fill-opacity="0.12"/><text x="${px0}" y="${py}" font-size="150" font-weight="700" font-family="ui-monospace,monospace" fill="${c}">${s}</text>`); py += 250; };
+  P(meta.title || "TRAPPSEKTION – TRAPPHALL", { b: 1, s: 215, h: 260 });
+  P("Villa Skogstorp, Karlshamn 5:1", { s: 140 });
+  P(`Sektion sedd från ${mirror ? "norr (entré till vänster)" : "söder (tillbyggnad till vänster)"}`, { s: 125 });
+  P(`Mått i mm · x mäts från tillbyggnadens västra ytterkant (x 0)${meta.date ? " · " + meta.date : ""}`, { s: 115, h: 215 });
+  H("PLAN 2-TRAPPAN (plan 1 → plan 2)", "#2f7d4f");
+  KV("Höjd plan 1 → plan 2", nf(H2));
+  KV("Antal stigningar", `${c2.n2} st`);
+  KV("Stigning", `${df(c2.R)}`);
+  KV("Raka steg, stegdjup", `${c2.straight} × ${nf(sec.G2)}`);
+  if (sec.land2 > 0) KV("Avsats (1 steg under övre golv)", nf(sec.land2));
+  KV("Lopp (horisontellt)", nf(c2.L));
+  KV("Lutning", `${df(c2.angle)}°`);
+  KV("2·stigning + stegdjup", `${nf(c2.twoRG)} (570–660)`);
+  KV("Fot / topp (x)", `${nf(c2.foot)} / ${nf(c2.top)}`);
+  H("KÄLLARTRAPPAN (källare → plan 1)", "#5A7A8C");
+  KV("Höjd källargolv → plan 1", nf(H1));
+  KV("Antal stigningar", `${c1.n1} st`);
+  KV("Stigning", `${df(c1.R)}`);
+  KV("Raka steg, stegdjup", `${c1.straight} × ${nf(sec.G1)}`);
+  if (c1.w > 0) KV("Lutande steg överst (gånglinje)", `${c1.w} × ${nf(sec.wd1)}`);
+  KV("Lopp (horisontellt)", nf(c1.L));
+  KV("Lutning, raka delen", `${df(c1.angle)}°`);
+  KV("2·stigning + stegdjup", `${nf(c1.twoRG)} (570–660)`);
+  KV("Fot / topp (x)", `${nf(c1.foot)} / ${nf(c1.x1)}`);
+  H("FRI HÖJD", "#7a2e8c");
+  {
+    const free1 = (P1 - t) - c1.lineAt(hLo), u = c1.under2At(c1.x1), free2 = Number.isFinite(u) ? u - P1 : NaN;
+    KV("Mot plan 1-golv (krav / hålkant)", `${nf(sec.head1)} / ${nf(free1)}`, { c: free1 >= sec.head1 - 1 ? "#1f7a3a" : "#c0392b" });
+    KV("Under plan 2-trappa (krav / topp)", `${nf(sec.head)} / ${Number.isFinite(free2) ? nf(free2) : "–"}`, { c: free2 >= sec.head - 1 ? "#1f7a3a" : "#c0392b" });
+    KV("Mäts lodrätt från nosningslinjen", "", { b: false });
+    KV("Plan 2-trappans undersida", `${nf(sec.st)} under nosning`);
+  }
+  H("HÅL OCH ÖPPNINGAR", "#c0392b");
+  KV("① Hål i plan 1-golv", `${nf(hHi - hLo)} långt`);
+  KV("   läge (x)", `${nf(hLo)}–${nf(hHi)}`);
+  KV("② Vägg bort mot tillbyggnad", `${nf(wLo)}–${nf(wHi)} höjd`);
+  KV("   väggtjocklek", nf(wTB));
+  KV("③ Fönster södra vägg, underkant", `${nf(sec.winSill)} över plan 1`);
+  KV("   fönsterhöjd", nf(sec.winH));
+  wins.forEach((w, i) => KV(`   fönster ${i + 1} (x)`, `${nf(xTB + w.off)}–${nf(xTB + w.off + w.w)} (${nf(w.w)})`));
+  H("HÖJDER OCH GOLV", INK);
+  KV("Källargolv → plan 1-golv", nf(H1));
+  KV("Plan 1-golv → plan 2-golv", nf(H2));
+  KV("Bjälklag plan 1/plan 2", nf(t));
+  KV("Källarplatta", nf(kt));
+  KV("Fri höjd källare (golv → undersida)", nf(H1 - t));
+  KV("Tillbyggnad inv. bredd", nf(xTB - wTB - xW - wW));
+  P("Utkast för granskning – mått ska verifieras av konstruktör/KA före byggstart.", { s: 112, dy: 150, c: "#9a4a3a" });
+  const panel = `<rect x="${px0 - 220}" y="${Y(top - 330) - 0}" width="${PW + 120}" height="${Math.max(py, 1) + 100}" fill="#fff" stroke="${INK}" stroke-width="6" transform="translate(0,${0})" opacity="0"/>` + rows.join("");
+  const hTot = Math.max(top - bot + 400, py + 400);
+  const vb = `${left} 0 ${W + 400 + PW + 100} ${hTot}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="auto" viewBox="${vb}" style="width:100%;height:auto;background:#FAF8F3;border:1px solid #ddd">${g.join("")}${tx.join("")}<g>${panel}</g></svg>`;
 }

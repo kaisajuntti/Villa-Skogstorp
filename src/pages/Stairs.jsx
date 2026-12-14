@@ -97,7 +97,7 @@ export default function Stairs() {
           <label style={{ display: "block", marginTop: 8, fontSize: 13 }}>Lägen (avstånd från trapphallens västra insida : bredd)
             <input disabled={ro} value={raw.wins ?? WINS_DEFAULT} onChange={(e) => setSec("wins", e.target.value)} style={{ width: "100%", marginTop: 4 }} />
           </label>
-          <p className="sub" style={{ marginBottom: 0 }}>Från plan 1: 469 vägg · 932 fönster · 168 stolpe · 930 fönster · 168 stolpe · 954 fönster · 494 vägg (= 4 115).</p>
+          <p className="sub" style={{ marginBottom: 0 }}>Södra väggen (a1) i plan 1 har två fönster: plan-x 7 380–8 530 (1 150) och 9 298–10 452 (1 154).</p>
         </div>
         <div className="card" style={{ padding: 12 }}>
           <h3 style={{ margin: "0 0 8px" }}>Källartrappa</h3>

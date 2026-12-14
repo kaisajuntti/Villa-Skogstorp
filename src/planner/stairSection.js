@@ -23,9 +23,10 @@ export const SECTION_DEFAULTS = {
   winSill: 645, // fönster i trapphallens bakvägg: underkant över plan 1-golvet
   winH: 1800,   // fönsterhöjd
 };
-// Fönster i trapphallens bakvägg (norrväggen): 'avstånd från trapphallens västra insida : bredd', kommaseparerat (mm).
-// Från plan 1: 469 vägg | 932 fönster | 168 stolpe | 930 fönster | 168 stolpe | 954 fönster | 494 vägg = 4 115.
-export const WINS_DEFAULT = "469:932, 1569:930, 2667:954";
+// Fönster i trapphallens bakvägg (södra väggen): 'avstånd från trapphallens västra insida : bredd', kommaseparerat (mm).
+// Bakom trappan = trapphallens SÖDRA vägg (a1, y 7 402 i plan 1): två fönster, plan-x 7 380–8 530 och 9 298–10 452
+// (trapphallens västra insida = plan-x 6 599).
+export const WINS_DEFAULT = "781:1150, 2699:1154";
 export function parseWins(str) {
   return String(str ?? "").split(",").map((p) => p.split(":").map((v) => parseFloat(v.replace(",", ".")))).filter((a) => a.length === 2 && a.every(Number.isFinite)).map(([off, w]) => ({ off, w }));
 }
@@ -115,7 +116,7 @@ export function sectionSvg(sec, mirror = true) {
     line(a, y, b, y, `stroke="#33312E" stroke-width="8"`); line(a, y - 60, a, y + 60, `stroke="#33312E" stroke-width="8"`); line(b, y - 60, b, y + 60, `stroke="#33312E" stroke-width="8"`);
     text((a + b) / 2, y + 90, `invändigt ${Math.round(b - a)}`, { b: 1, s: 170 });
   }
-  // fönster i trapphallens bakvägg (syns bakom trappan)
+  // fönster i trapphallens bakvägg = södra väggen (syns bakom trappan, sedd från norr)
   for (const w of parseWins(sec.wins)) {
     const xa = xTB + w.off, xb = xa + w.w;
     rect(xa, xb, P1 + sec.winSill, P1 + sec.winSill + sec.winH, `fill="#BFD9EA" fill-opacity="0.75" stroke="#3b6a8a" stroke-width="10"`);

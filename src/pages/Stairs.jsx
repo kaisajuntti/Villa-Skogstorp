@@ -22,7 +22,7 @@ const ST1 = [
   ["w1", "Varav lutande steg (överst)", "st"],
   ["G1", "Stegdjup, raka steg", "mm"],
   ["sw1", "Trappbredd (även ingången vid svängen)", "mm"],
-  ["wd1", "Stegdjup lutande steg på gånglinjen (tomt = räknas från bredden)", "mm"],
+  ["wd1", "Utrymme per lutande steg i sektionen (tomt = trappbredd / antal)", "mm"],
   ["head", "Fri höjd under plan 2-trappans undersida (vid kanten)", "mm"],
   ["head1", "Fri höjd mot plan 1-golvet där källartrappan går ned", "mm"],
   ["st", "Plan 2-trappans undersida under nosningen", "mm"],
@@ -125,7 +125,8 @@ export default function Stairs() {
               <tr><td>2·stigning + stegdjup</td><td>{Math.round(c1.twoRG)} mm</td><td>{c1.twoRG >= 570 && c1.twoRG <= 660 ? "✓ (570–660)" : "⚠"}</td></tr>
               <tr><td>Lutning (raka delen)</td><td>{(Math.round(c1.angle * 10) / 10).toString().replace(".", ",")}°</td><td>{c1.angle <= 38 ? "✓" : "⚠ brant"}</td></tr>
               <tr><td>Lutande steg, vinkel/steg</td><td>{c1.w} × {Math.round(c1.wAngDeg * 10) / 10}°</td><td></td></tr>
-              <tr><td>Stegdjup gånglinje (mitt)</td><td>{Math.round(c1.wd)} mm</td><td>{c1.wd >= 230 ? "✓" : "⚠ grunt (< 230)"}</td></tr>
+              <tr><td>Lutande steg i sektionen</td><td>{c1.w} × {Math.round(c1.wd)} mm</td><td>(= trappbredden)</td></tr>
+              <tr><td>Stegdjup gånglinje (mitt)</td><td>{Math.round(c1.wdWalk)} mm</td><td>{c1.wdWalk >= 230 ? "✓" : "⚠ grunt (< 230)"}</td></tr>
               <tr><td>Stegdjup 150 från innerkant</td><td>{Math.round(c1.wdInner)} mm</td><td>{c1.wdInner >= 100 ? "✓" : "⚠ smalt"}</td></tr>
               <tr><td>Lopp</td><td>{Math.round(c1.L)} mm</td><td></td></tr>
               <tr><td>Topp / fot (x)</td><td>{Math.round(c1.x1)} / {Math.round(c1.foot)}</td><td></td></tr>

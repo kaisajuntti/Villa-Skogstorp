@@ -19,7 +19,6 @@ export const SECTION_DEFAULTS = {
   G1: 250,      // stegdjup, raka steg
   sw1: 900,     // källartrappans bredd (även ingången vid svängen)
   sw2: 900,     // plan 2-trappans bredd
-  ow: 900,      // öppning i väggen under plan 2-trappan: bredd (x-led)
   head: 2000,   // fri höjd under plan 2-trappans undersida (kan vara mindre vid kanten, ~1600)
   head1: 2000,  // fri höjd över källartrappan mot plan 1-golvets undersida (där man går ned: 2000)
   st: 200,      // plan 2-trappans undersida under nosningen
@@ -42,6 +41,7 @@ export function normSection(s = {}) {
   o.wins = typeof s.wins === "string" ? s.wins : WINS_DEFAULT;
   o.top2 = n(s.top2, o.xTB);            // plan 2-trappans topp (översta stigningen), plan-x; standard = gränsen mot tillbyggnaden
   o.wd1 = n(s.wd1, NaN);                // stegdjup lutande steg på gånglinjen; tomt = beräknas från trappbredden (90° delat på antalet kilsteg, gånglinje på mitten)
+  o.ow = n(s.ow, o.sw1);                // öppning i väggen under plan 2-trappan: bredd (x-led); standard = trappbredden (= svängens utbredning)
   o.oxe = n(s.oxe, NaN);                // öppningens östra kant (x); tomt = där källartrappan börjar (topp x1)
   o.top1 = n(s.top1, NaN);              // källartrappans topp (ingång på plan 1); tomt = tidigast möjliga
   const c1 = stair1Calc(o);
@@ -55,8 +55,8 @@ export function normSection(s = {}) {
 export function stair1Calc(sec) {
   const c2 = stair2Calc(sec);
   const n1 = Math.max(2, Math.round(sec.n1)), R = sec.H1 / n1, w = Math.min(Math.max(0, Math.round(sec.w1)), n1 - 1);
-  // lutande steg: 90° sväng delat på w steg; djupet på gånglinjen (mitt i trappan) = (bredd/2) · vinkel
-  const wAng = w > 0 ? (Math.PI / 2) / w : 0, wdAuto = (sec.sw1 / 2) * wAng, wd = Number.isFinite(sec.wd1) ? sec.wd1 : wdAuto;
+  // lutande steg: svängen (90°) fyller en kvadrat lika bred som trappan, så de w kilstegen tar tillsammans trappbredden i sektionen (wd = bredd / w); stegdjup på gånglinjen (mitt) = (bredd/2) · vinkel, bara som komfortmått
+  const wAng = w > 0 ? (Math.PI / 2) / w : 0, wdAuto = w > 0 ? sec.sw1 / w : 0, wdWalk = (sec.sw1 / 2) * wAng, wd = Number.isFinite(sec.wd1) ? sec.wd1 : wdAuto;
   const wdInner = 150 * wAng; // stegdjup 150 mm från innerkanten
   const depths = []; for (let k = 1; k <= n1 - 1; k++) depths.push(k > n1 - 1 - w ? wd : sec.G1);
   const D = [0]; for (const d of depths) D.push(D[D.length - 1] + d);
@@ -84,7 +84,7 @@ export function stair1Calc(sec) {
   const under2At = (x) => { const pts = []; for (let k = 1; k <= c2u.n2; k++) pts.push([c2u.foot - c2u.D[k - 1], sec.H1 + k * c2u.R - sec.st]); for (let i = 0; i < pts.length - 1; i++) { const [xa, ya] = pts[i], [xb, yb] = pts[i + 1]; if (x <= xa && x >= xb) return ya + (yb - ya) * (xa - x) / (xa - xb); } return NaN; };
   // plan 1-trappans nosningshöjd vid x (över källargolv), för väggöppningen
   const nosingAt = (x) => { const t = x - foot; if (t <= 0) return 0; if (t >= L) return sec.H1; for (let k = 1; k < n1; k++) if (t < D[k]) return k * R; return sec.H1; };
-  return { n1, w, wd, wdAuto, wdInner, wAngDeg: wAng * 180 / Math.PI, R, depths, D, L, x1, xAuto, xHead1, foot, holeLo, kFail, nosingAt, lineAt, under2At, twoRG: 2 * R + sec.G1, angle: Math.atan2(R, sec.G1) * 180 / Math.PI, straight: n1 - 1 - w };
+  return { n1, w, wd, wdAuto, wdWalk, wdInner, wAngDeg: wAng * 180 / Math.PI, R, depths, D, L, x1, xAuto, xHead1, foot, holeLo, kFail, nosingAt, lineAt, under2At, twoRG: 2 * R + sec.G1, angle: Math.atan2(R, sec.G1) * 180 / Math.PI, straight: n1 - 1 - w };
 }
 
 // Plan 2-trappan: foten i entrén, stiger mot tillbyggnaden, avsats överst ett steg under övre golvet.
@@ -285,7 +285,8 @@ export function sectionSvg(sec, mirror = true, meta = {}) {
   KV("Stigning", `${df(c1.R)}`);
   KV("Raka steg, stegdjup", `${c1.straight} × ${nf(sec.G1)}`);
   KV("Trappbredd (ingången vid svängen)", nf(sec.sw1));
-  if (c1.w > 0) { KV("Lutande steg överst, svänger totalt 90°", `${c1.w} × ${df(c1.wAngDeg)}°`); KV("   stegdjup gånglinje (mitt)", nf(c1.wd), { c: c1.wd < 230 ? "#c0392b" : INK }); KV("   stegdjup 150 från innerkant", nf(c1.wdInner), { c: c1.wdInner < 100 ? "#c0392b" : INK }); }
+  if (c1.w > 0) { KV("Lutande steg överst, svänger totalt 90°", `${c1.w} × ${df(c1.wAngDeg)}°`); KV("   i sektionen (3 steg = trappbredden)", `${c1.w} × ${nf(c1.wd)}`);
+    KV("   stegdjup gånglinje (mitt)", nf(c1.wdWalk), { c: c1.wdWalk < 230 ? "#c0392b" : INK }); KV("   stegdjup 150 från innerkant", nf(c1.wdInner), { c: c1.wdInner < 100 ? "#c0392b" : INK }); }
   KV("Lopp (horisontellt)", nf(c1.L));
   KV("Lutning, raka delen", `${df(c1.angle)}°`);
   KV("2·stigning + stegdjup", `${nf(c1.twoRG)} (570–660)`);

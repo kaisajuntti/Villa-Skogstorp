@@ -123,6 +123,65 @@ export function faceSnap({ walls = [] }, p, tol) {
 }
 
 
+// Axis-aligned straight wall (2 points): { v: vertical?, c: centre-line coordinate (x if vertical, else y), t: thickness,
+// lo/hi: its two faces, a0/a1: span along the wall }. null for diagonal / multi-point walls.
+export function wallAxis(w) {
+  if (!w?.pts || w.pts.length !== 2) return null;
+  const [A, B] = w.pts, t = w.w ?? WALL;
+  const v = Math.abs(A[0] - B[0]) < 1, h = Math.abs(A[1] - B[1]) < 1;
+  if (!v && !h) return null;
+  const c = v ? (A[0] + B[0]) / 2 : (A[1] + B[1]) / 2;
+  const q = v ? [A[1], B[1]] : [A[0], B[0]];
+  return { v, c, t, lo: c - t / 2, hi: c + t / 2, a0: Math.min(...q), a1: Math.max(...q) };
+}
+// Faces of other (real, not rumsgräns) parallel wall segments that overlap this wall's span – used for clear distances and the magnet.
+export function parallelFaces(walls, w) {
+  const ax = wallAxis(w); if (!ax) return [];
+  const out = [];
+  for (const o of walls) {
+    if (o.id === w.id || o.sep || !o.pts) continue;
+    const t = o.w ?? WALL;
+    for (let i = 0; i < o.pts.length - 1; i++) {
+      const A = o.pts[i], B = o.pts[i + 1];
+      const v = Math.abs(A[0] - B[0]) < 1, h = Math.abs(A[1] - B[1]) < 1;
+      if ((ax.v && !v) || (!ax.v && !h)) continue;
+      const c = v ? (A[0] + B[0]) / 2 : (A[1] + B[1]) / 2;
+      const q = v ? [A[1], B[1]] : [A[0], B[0]], a0 = Math.min(...q), a1 = Math.max(...q);
+      if (Math.min(a1, ax.a1) - Math.max(a0, ax.a0) < 20) continue;
+      out.push({ lo: c - t / 2, hi: c + t / 2 });
+    }
+  }
+  return out;
+}
+// Clear distance from this wall's faces to the nearest parallel wall face on each side: { lo: { d, ref }, hi: { d, ref } }.
+export function wallClear(walls, w) {
+  const ax = wallAxis(w); if (!ax) return null;
+  let lo = null, hi = null;
+  for (const f of parallelFaces(walls, w)) {
+    if (f.hi <= ax.lo + 0.5) { const d = ax.lo - f.hi; if (!lo || d < lo.d) lo = { d, ref: f.hi }; }
+    if (f.lo >= ax.hi - 0.5) { const d = f.lo - ax.hi; if (!hi || d < hi.d) hi = { d, ref: f.lo }; }
+  }
+  return { lo, hi };
+}
+// Move an axis-aligned wall so its centre line is at `c` (new coordinate on the wall's normal axis).
+export function wallSetCentre(w, c) {
+  const ax = wallAxis(w); if (!ax) return w;
+  return { ...w, pts: w.pts.map(([x, y]) => (ax.v ? [c, y] : [x, c])) };
+}
+// Dragging an axis-aligned wall across its normal: the faces (not the centre line) snap – to other walls' faces
+// (within tol), else to the 50 mm grid. Returns the new centre coordinate.
+export function wallDragCentre(walls, w, rawC, tol = 40, grid = 50, free = false) {
+  const ax = wallAxis(w); if (!ax) return rawC;
+  const lo = rawC - ax.t / 2, hi = rawC + ax.t / 2;
+  if (free) return Math.round(rawC);
+  let best = null;
+  for (const f of parallelFaces(walls, w)) for (const [mine, theirs] of [[lo, f.hi], [lo, f.lo], [hi, f.hi], [hi, f.lo]]) {
+    const d = Math.abs(mine - theirs); if (d <= tol && (!best || d < best.d)) best = { d, c: rawC + (theirs - mine) };
+  }
+  if (best) return best.c;
+  return Math.round(lo / grid) * grid + ax.t / 2;
+}
+
 // Magnet for dragging an object: snaps its edges flush to nearby wall faces and to other objects' edges
 // (within `tol` mm), so furniture ends up exactly against walls instead of on an absolute 50 mm grid.
 // Returns { x, y, hx, hy } – hx/hy tell whether that axis snapped to a feature.

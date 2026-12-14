@@ -6,7 +6,7 @@ import { uploadPhoto, deletePhoto } from "../photos.js";
 import { useSpace } from "../state.js";
 import { LAYERS, LAYER_KEYS, kindDef, sysColor, instSvg, layerPins, layerQuestions, layerHit, ptRadius, LINE_W } from "./inst.js";
 import { buildPlanSvg, itemLabel, coveredItemIds, stairLines } from "./planSvg.js";
-import { snapCandidates as featurePoints, faceSnap, resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, AREA_KINDS, fmtM2, regionAt, regionRects, focusWallPieces, edgeMagnet, BEF, befDefsSvg, befOverlay } from "./geom.js";
+import { snapCandidates as featurePoints, faceSnap, resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, AREA_KINDS, fmtM2, regionAt, regionRects, focusWallPieces, edgeMagnet, wallAxis, wallClear, wallSetCentre, wallDragCentre, BEF, befDefsSvg, befOverlay } from "./geom.js";
 
 // Ported from kok-planner-v2 (Claude artifact) — behavior parity.
 // Props: storageKey (per-room persistence key), title (room name for header),
@@ -747,7 +747,16 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
     d.moved = true;
     if (d.kind === "wallmove") {
       const dx = snap(p.x - d.x0), dy = snap(p.y - d.y0);
-      setWalls((ws) => ws.map((w) => (w.id === d.wallId ? { ...w, pts: d.pts0.map((q) => [q[0] + dx, q[1] + dy]) } : w)));
+      setWalls((ws) => ws.map((w) => {
+        if (w.id !== d.wallId) return w;
+        const w0 = { ...w, pts: d.pts0 }, ax = wallAxis(w0);
+        if (!ax) return { ...w, pts: d.pts0.map((q) => [q[0] + dx, q[1] + dy]) };
+        // axis-aligned wall: along the wall in 50 mm steps, across it the FACES snap (other walls' faces, else 50 mm grid)
+        const nd = ax.v ? p.x - d.x0 : p.y - d.y0;
+        const c = Math.abs(nd) < 25 ? ax.c : wallDragCentre(ws, w0, ax.c + nd, 40, 50, !snapOn); // a tap/jitter never nudges the wall
+        const m = wallSetCentre(w0, c), al = ax.v ? dy : dx;
+        return { ...m, pts: m.pts.map(([x, y]) => (ax.v ? [x, y + al] : [x + al, y])) };
+      }));
     } else if (d.kind === "wallpt") {
       setWalls((ws) => ws.map((w) => (w.id === d.wallId ? { ...w, pts: w.pts.map((pp, i) => (i === d.idx ? [snap(p.x), snap(p.y)] : pp)) } : w)));
     } else if (d.kind === "bg") {
@@ -1060,6 +1069,7 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
     if (activeWall) { pushUndo(); setWalls((ws) => ws.map((w) => (w.id === activeWall ? { ...w, w: nw } : w))); }
   };
   const selWall = activeWall ? walls.find((w) => w.id === activeWall) : null;
+  const wallPos = selWall && !drawingWall ? wallAxis(selWall) : null, wallClr = wallPos ? wallClear(walls, selWall) : null;
   const selWallInfo = selWall && selWall.pts.length > 1
     ? `Markerad vägg: ${selWall.w ?? WALL} mm tjock · längd ${selWall.pts.slice(1).map((q, i) => Math.round(Math.hypot(q[0] - selWall.pts[i][0], q[1] - selWall.pts[i][1]))).join(" + ")} mm`
     : null;
@@ -1412,6 +1422,18 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
             <button key={k} style={selWall?.bef === k ? { ...btnOn, background: blue, borderColor: blue } : btn}
               onClick={() => { pushUndo(); setWalls((ws) => ws.map((w) => (w.id === activeWall ? { ...w, bef: w.bef === k ? undefined : k } : w))); }}>
               {selWall?.bef === k ? "✓ " : ""}{l}</button>))}
+          {activeWall && !drawingWall && wallPos && [
+            [wallPos.v ? "Vänster yta x" : "Övre yta y", wallPos.lo, (val) => wallSetCentre(selWall, val + wallPos.t / 2)],
+            [wallPos.v ? "Höger yta x" : "Nedre yta y", wallPos.hi, (val) => wallSetCentre(selWall, val - wallPos.t / 2)],
+            ...(wallClr?.lo ? [[wallPos.v ? "Fritt mått ← (till vägg)" : "Fritt mått ↑ (till vägg)", wallClr.lo.d, (val) => wallSetCentre(selWall, wallClr.lo.ref + val + wallPos.t / 2)]] : []),
+            ...(wallClr?.hi ? [[wallPos.v ? "Fritt mått → (till vägg)" : "Fritt mått ↓ (till vägg)", wallClr.hi.d, (val) => wallSetCentre(selWall, wallClr.hi.ref - val - wallPos.t / 2)]] : []),
+          ].map(([lbl, val, mk]) => (
+            <label key={lbl + activeWall + Math.round(val * 2)} style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 4 }}>{lbl}
+              <input type="number" inputMode="decimal" step={1} defaultValue={Math.round(val * 10) / 10}
+                onBlur={(e) => { const v = parseFloat(e.target.value.replace(",", ".")); if (!Number.isFinite(v) || Math.abs(v - val) < 0.05) return; pushUndo(); setWalls((ws) => ws.map((w) => (w.id === activeWall ? mk(v) : w))); }}
+                onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+                style={{ width: 74, fontFamily: mono, fontSize: 13, padding: 5, border: `1.5px solid ${ink}`, borderRadius: 8 }} /> mm
+            </label>))}
           {activeWall && !drawingWall && <button style={{ ...btn, color: red, borderColor: red }} onClick={removeActiveWall}>Ta bort vägg</button>}
           <button style={snapOn ? { ...btnOn, background: blue, borderColor: blue } : btn} onClick={() => setSnapOn((s) => !s)}>{snapOn ? "✓ Fäst mot objekt" : "Fäst mot objekt"}</button>
           <span className="pl-hint" style={{ fontSize: 12, color: "#7A756E" }}>

@@ -16,8 +16,6 @@ const XF = [
 const HOLE = [
   ["holeA", "Hål i plan 1-golvet – kant i trapphallen", "mm (x)"],
   ["holeB", "Hål i plan 1-golvet – kant i tillbyggnaden", "mm (x)"],
-  ["wLo", "Väggöppning mot tillbyggnaden – underkant", "mm över källargolv"],
-  ["wHi", "Väggöppning mot tillbyggnaden – överkant", "mm över källargolv"],
 ];
 const ST1 = [
   ["n1", "Antal stigningar", "st"],
@@ -56,7 +54,6 @@ export default function Stairs() {
   const warn = [];
   if (c1.x1 > c1.xAuto + 1) warn.push(`Källartrappans topp (x ${Math.round(c1.x1)}) ligger ${Math.round(c1.x1 - c1.xAuto)} mm för långt åt öster: mindre än ${sec.head} mm fri höjd under plan 2-trappan. Högst x ${Math.round(c1.xAuto)}.`);
   if (hHi < c1.x1 - 1 || hLo > c1.holeLo + 1) warn.push(`Hålet i plan 1-golvet (x ${Math.round(hLo)}–${Math.round(hHi)}) räcker inte: källartrappan behöver x ${Math.round(c1.holeLo)}–${Math.round(c1.x1)} (${Math.round(c1.x1 - c1.holeLo)} långt).`);
-  { const need = c1.nosingAt(sec.xTB) + sec.head1; if (sec.wHi < need) warn.push(`Väggöppningen når bara ${Math.round(sec.wHi)} över källargolv, men källartrappan behöver minst ${Math.round(need)} vid väggens östra yta (x ${Math.round(sec.xTB)}).`); }
   if (c1.foot < sec.xW + sec.wW) warn.push(`Källartrappans fot (x ${Math.round(c1.foot)}) ligger utanför tillbyggnadens insida (x ${Math.round(sec.xW + sec.wW)}).`);
   const savePdf = async () => {
     const { newDoc, svgToJpeg } = await import("../planner/pdf.js");
@@ -98,9 +95,9 @@ export default function Stairs() {
           <p className="sub" style={{ marginBottom: 0 }}>Från planritningen (plan 1): tillbyggnaden är väggarna a15n (mitt 2 566, 292 tjock) och a16 (mitt 6 455, 288 tjock) = 2 420–6 599 ute, 2 712–6 311 = 3 599 inne. Trapphallen 6 599–10 714 (4 115), entrén 10 714–13 355.</p>
         </div>
         <div className="card" style={{ padding: 12 }}>
-          <h3 style={{ margin: "0 0 8px" }}>Hål och väggöppning (röda streck)</h3>
+          <h3 style={{ margin: "0 0 8px" }}>Hål i plan 1-golvet (rött streck)</h3>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 100px", gap: 6, alignItems: "center" }}>{HOLE.map(field)}</div>
-          <p className="sub" style={{ marginBottom: 0 }}>Hålet i plan 1-golvet går in i tillbyggnaden, och väggen mellan trapphall och tillbyggnad tas bort på den höjd trappan behöver. Startvärdena är grovt tagna från din handritade ring.</p>
+          <p className="sub" style={{ marginBottom: 0 }}>Väggen mellan trapphall och tillbyggnad finns inte på plan 1 i sektionen.</p>
         </div>
         <div className="card" style={{ padding: 12 }}>
           <h3 style={{ margin: "0 0 8px" }}>Fönster i trapphallen (bakväggen)</h3>

@@ -3,9 +3,9 @@
 // H = floor-to-floor (finished floor to finished floor), t = slab (bjälklag) thickness above the stair foot,
 // head = required headroom. Slab above the stair stops where a nosing would come closer than `head`.
 export const STAIR_DEFAULTS = {
-  s1: { name: "Källare → Plan 1", H: 2515, n: 14, w: 3, wd: 300, G: 250, t: 298, head: 2000, width: 900 },
-  s2: { name: "Plan 1 → Plan 2", H: 3195, n: 16, w: 0, wd: 300, G: 250, t: 298, head: 2000, width: 900 },
-  off2: 0,
+  s1: { name: "Källare → Plan 1 (går nedåt åt höger, under trappa 2)", H: 2515, n: 14, w: 3, wd: 300, G: 250, t: 298, head: 2000, width: 800, land: 0 },
+  s2: { name: "Plan 1 → Plan 2 (avsats ett steg under golvet)", H: 3195, n: 16, w: 0, wd: 300, G: 250, t: 298, head: 2000, width: 900, land: 900 },
+  off2: 0, x1: "", st: 200, // st = trappans undersida (tjocklek under nosningen); x1 = källartrappans topp i sidled (tomt = automatiskt)
 };
 const num = (v, d) => { const x = parseFloat(String(v).replace(",", ".").replace(/\s/g, "")); return Number.isFinite(x) ? x : d; };
 
@@ -15,7 +15,11 @@ export function stairCalc(p) {
   const w = Math.min(Math.max(0, Math.round(num(p.w, 0))), n - 1);
   const R = H / n;
   const depths = [];
-  for (let k = 1; k <= n - 1; k++) depths.push(k > n - 1 - w ? wd : G);
+  const land = num(p.land, 0) > 0 ? num(p.land, 0) : 0; // avsats = sista trampan, ett steg under övre golvet
+  for (let k = 1; k <= n - 1; k++) {
+    if (land && k === n - 1) depths.push(land);
+    else depths.push(k > n - 1 - w - (land ? 1 : 0) && k <= n - 1 - (land ? 1 : 0) ? wd : G);
+  }
   const X = [0]; // X[k-1] = x of riser k
   for (const d of depths) X.push(X[X.length - 1] + d);
   const L = X[n - 1]; // riser n (top riser) = start of the upper floor
@@ -23,18 +27,26 @@ export function stairCalc(p) {
   let xs = null, kFail = null;
   for (let k = 1; k <= n; k++) if (k * R + head > H - t) { kFail = k; xs = X[k - 1]; break; }
   if (xs === null) xs = L;
-  const straight = n - 1 - w;
+  const straight = n - 1 - w - (land ? 1 : 0);
   return {
-    H, n, w, t, head, G, wd, R, depths, X, L, xs, kFail, holeLen: L - xs, straight,
+    H, n, w, t, head, G, wd, land, R, depths, X, L, xs, kFail, holeLen: L - xs, straight,
     twoRG: 2 * R + G, angle: Math.atan2(R, G) * 180 / Math.PI,
     // winder steps are measured on the walking line, so they are not part of the slope; slope = straight part
     ok: { riser: R <= 190 && R >= 120, rule: 2 * R + G >= 570 && 2 * R + G <= 660, tread: G >= 230 },
   };
 }
 
+// Källartrappans topp (x för översta stigningen, trappan går nedåt åt höger): så fort undersidan på trappa 2 ligger
+// minst `head` över plan 1-golvet. x2 = trappa 2:s fot.
+export function autoX1(c2, x2, st, head) {
+  for (let k = 1; k <= c2.n; k++) if (k * c2.R - st >= head) return x2 + c2.X[k - 1];
+  return x2 + c2.L;
+}
+
 // Section drawing (SVG string). stairs = [{c, base, x0, label}] in a shared coordinate system.
 export function stairSvg(list) {
   const W = Math.max(...list.map((s) => s.x0 + s.c.L)) + 1800;
+  const px = (s, X) => (s.dir < 0 ? s.x0 + s.c.L - X : s.x0 + X); // world x of local run position X (from the foot)
   const top = Math.max(...list.map((s) => s.base + s.c.H)) + 900;
   const bot = -700, left = -1400;
   const out = [];
@@ -47,7 +59,7 @@ export function stairSvg(list) {
   const levels = new Map();
   for (const s of list) { levels.set(s.base, { holes: [] }); }
   for (const s of list) { const top2 = s.base + s.c.H; if (!levels.has(top2)) levels.set(top2, { holes: [] }); }
-  for (const s of list) levels.get(s.base + s.c.H).holes.push([s.x0 + s.c.xs, s.x0 + s.c.L, s]);
+  for (const s of list) levels.get(s.base + s.c.H).holes.push(s.dir < 0 ? [s.x0, s.x0 + s.c.L - s.c.xs, s] : [s.x0 + s.c.xs, s.x0 + s.c.L, s]);
   const lowest = Math.min(...levels.keys());
   for (const [lv, o] of levels) {
     const t = lv === lowest ? 150 : (list.find((s) => s.base + s.c.H === lv)?.c.t || 298);
@@ -61,19 +73,20 @@ export function stairSvg(list) {
   for (const s of list) {
     const { c, x0, base } = s;
     const pts = [[x0, base]];
-    for (let k = 1; k <= c.n; k++) { const x = x0 + c.X[k - 1]; pts.push([x, base + k * c.R]); if (k < c.n) pts.push([x0 + c.X[k], base + k * c.R]); }
+    for (let k = 1; k <= c.n; k++) { const x = px(s, c.X[k - 1]); pts.push([x, base + k * c.R]); if (k < c.n) pts.push([px(s, c.X[k]), base + k * c.R]); }
     const poly = pts.map(([x, y]) => `${x},${Y(y)}`).join(" ");
-    out.push(`<polygon points="${x0},${Y(base)} ${poly} ${x0 + c.L},${Y(base)}" fill="#E4EAED" stroke="#5A7A8C" stroke-width="14" stroke-linejoin="round"/>`);
+    out.push(`<polygon points="${px(s, 0)},${Y(base)} ${poly} ${px(s, c.L)},${Y(base)}" fill="#E4EAED" stroke="#5A7A8C" stroke-width="14" stroke-linejoin="round"/>`);
     // winders shaded
     if (c.w > 0) {
-      const xw = x0 + c.X[c.n - 1 - c.w];
-      rect(xw, base + (c.n - c.w) * c.R, c.X[c.n - 1] - c.X[c.n - 1 - c.w], 40, `fill="#9a4a3a" opacity="0.5"`);
+      const i0 = c.n - 1 - c.w - (c.land ? 1 : 0), i1 = c.n - 1 - (c.land ? 1 : 0);
+      const xa = px(s, c.X[i0]), xb = px(s, c.X[i1]);
+      rect(Math.min(xa, xb), base + (c.n - c.w - (c.land ? 1 : 0)) * c.R, Math.abs(xb - xa), 40, `fill="#9a4a3a" opacity="0.5"`);
     }
     // headroom line: nosing line offset by head
-    const a = [x0 + c.X[0], base + c.R + c.head], b = [x0 + c.X[c.n - 1], base + c.n * c.R + c.head];
-    line(a[0], a[1], b[0], b[1], `stroke="#9a4a3a" stroke-width="8" stroke-dasharray="30 24"`);
+    const a = [px(s, c.X[0]), base + c.R + c.head], b = [px(s, c.X[c.n - 1]), base + c.n * c.R + c.head];
+    if (s.dir > 0) line(a[0], a[1], b[0], b[1], `stroke="#9a4a3a" stroke-width="8" stroke-dasharray="30 24"`);
     // hole marker
-    const hx1 = x0 + c.xs, hx2 = x0 + c.L, hy = base + c.H + 260;
+    const [hx1, hx2] = s.dir < 0 ? [x0, x0 + c.L - c.xs] : [x0 + c.xs, x0 + c.L], hy = base + c.H + 260;
     line(hx1, hy, hx2, hy, `stroke="#33312E" stroke-width="8"`);
     line(hx1, hy - 50, hx1, hy + 50, `stroke="#33312E" stroke-width="8"`);
     line(hx2, hy - 50, hx2, hy + 50, `stroke="#33312E" stroke-width="8"`);

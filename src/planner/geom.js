@@ -154,6 +154,32 @@ export function edgeMagnet({ walls = [], items = [] }, it, x, y, tol = 40) {
   return { x: nx ?? x, y: ny ?? y, hx: nx != null, hy: ny != null };
 }
 
+
+// ---------- befintliga väggar (bevaras): w.bef = "sten" | "tra" ----------
+// Drawn as a hatched fill with a thin ink edge on top of the normal black wall, so existing walls that
+// stay look different from walls that are rebuilt.
+export const BEF = { sten: { label: "Befintlig sten", bg: "#DAD3C5", ln: "#6D675B", ang: 45, gap: 70 }, tra: { label: "Befintlig trä", bg: "#EBDDC2", ln: "#8B6B3B", ang: -45, gap: 110 } };
+export const befDefsSvg = () => Object.entries(BEF).map(([k, d]) =>
+  `<pattern id="vsbef-${k}" width="${d.gap}" height="${d.gap}" patternUnits="userSpaceOnUse" patternTransform="rotate(${d.ang})">` +
+  `<rect width="${d.gap}" height="${d.gap}" fill="${d.bg}"/><line x1="0" y1="0" x2="0" y2="${d.gap}" stroke="${d.ln}" stroke-width="12"/></pattern>`).join("");
+// Overlay line pieces [x1, y1, x2, y2, width, kind] for one wall (openings cut out), inset BEF_EDGE from each side.
+export const BEF_EDGE = 18;
+export function befOverlay(w, openings = []) {
+  if (!w.bef || !BEF[w.bef] || w.sep || !w.pts) return [];
+  const T = w.w ?? WALL, out = [];
+  if (T <= BEF_EDGE * 2 + 10) return out;
+  for (let i = 0; i < w.pts.length - 1; i++) {
+    const A = w.pts[i], B = w.pts[i + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
+    const ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L;
+    const ops = openings.filter((o) => o.wallId === w.id && o.seg === i).sort((a, b) => a.pos - b.pos);
+    const segs = []; let cur = 0;
+    for (const o of ops) { if (o.pos > cur) segs.push([cur, o.pos]); cur = Math.max(cur, o.pos + o.len); }
+    if (cur < L) segs.push([cur, L]);
+    for (const [a, b] of segs) out.push([A[0] + ux * a, A[1] + uy * a, A[0] + ux * b, A[1] + uy * b, T - BEF_EDGE * 2, w.bef]);
+  }
+  return out;
+}
+
 // ---------- dimension lines ----------
 // dm = { id, a, b, off, ra?, rb?, ax?: "x"|"y", lt?, ls? }. `ax` keeps a dimension horizontal ("x")
 // or vertical ("y") when its anchors move; `lt` slides the label along the line, `ls: -1` puts it on

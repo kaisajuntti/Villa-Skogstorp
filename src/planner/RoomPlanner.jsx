@@ -6,7 +6,7 @@ import { uploadPhoto, deletePhoto } from "../photos.js";
 import { useSpace } from "../state.js";
 import { LAYERS, LAYER_KEYS, kindDef, sysColor, instSvg, layerPins, layerQuestions, layerHit, ptRadius, LINE_W } from "./inst.js";
 import { buildPlanSvg, itemLabel, coveredItemIds, stairLines } from "./planSvg.js";
-import { snapCandidates as featurePoints, faceSnap, resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, AREA_KINDS, fmtM2, regionAt, regionRects, focusWallPieces, edgeMagnet } from "./geom.js";
+import { snapCandidates as featurePoints, faceSnap, resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, AREA_KINDS, fmtM2, regionAt, regionRects, focusWallPieces, edgeMagnet, BEF, befDefsSvg, befOverlay } from "./geom.js";
 
 // Ported from kok-planner-v2 (Claude artifact) — behavior parity.
 // Props: storageKey (per-room persistence key), title (room name for header),
@@ -1408,6 +1408,10 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
           {activeWall && !drawingWall && <button style={selWall?.sep ? { ...btnOn, background: blue, borderColor: blue } : btn}
             onClick={() => { pushUndo(); setWalls((ws) => ws.map((w) => (w.id === activeWall ? { ...w, sep: w.sep ? undefined : true } : w))); setOpenings((a) => a.filter((o) => o.wallId !== activeWall || selWall?.sep)); }}>
             {selWall?.sep ? "✓ Rumsgräns" : "Rumsgräns"}</button>}
+          {activeWall && !drawingWall && !selWall?.sep && [["sten", "Befintlig sten"], ["tra", "Befintlig trä"]].map(([k, l]) => (
+            <button key={k} style={selWall?.bef === k ? { ...btnOn, background: blue, borderColor: blue } : btn}
+              onClick={() => { pushUndo(); setWalls((ws) => ws.map((w) => (w.id === activeWall ? { ...w, bef: w.bef === k ? undefined : k } : w))); }}>
+              {selWall?.bef === k ? "✓ " : ""}{l}</button>))}
           {activeWall && !drawingWall && <button style={{ ...btn, color: red, borderColor: red }} onClick={removeActiveWall}>Ta bort vägg</button>}
           <button style={snapOn ? { ...btnOn, background: blue, borderColor: blue } : btn} onClick={() => setSnapOn((s) => !s)}>{snapOn ? "✓ Fäst mot objekt" : "Fäst mot objekt"}</button>
           <span className="pl-hint" style={{ fontSize: 12, color: "#7A756E" }}>
@@ -1563,6 +1567,10 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
             }
             return out;
           })}
+          <defs dangerouslySetInnerHTML={{ __html: befDefsSvg() }} />
+          {walls.flatMap((w) => befOverlay(w, openings).map((q, i) => (
+            <line key={"bef" + w.id + i} x1={q[0]} y1={q[1]} x2={q[2]} y2={q[3]} stroke={`url(#vsbef-${q[5]})`} strokeWidth={q[4]} strokeLinecap="butt" style={{ pointerEvents: "none" }} />
+          )))}
           {!readOnly && mode === "vaggar" && !drawingWall && walls.flatMap((w) =>
             w.pts.slice(1).map((q, i) => (
               <line key={"hit" + w.id + i} x1={w.pts[i][0]} y1={w.pts[i][1]} x2={q[0]} y2={q[1]}

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useSpace } from "../state.js";
 import { canEdit } from "../config.js";
-import { SECTION_DEFAULTS, normSection, sectionSvg, stair2Calc } from "../planner/stairSection.js";
+import { SECTION_DEFAULTS, normSection, sectionSvg, stair2Calc, stair1Calc } from "../planner/stairSection.js";
 
 const XF = [
   ["xE", "Entré – östra kant", "mm (plan-x)"],
@@ -18,6 +18,15 @@ const HOLE = [
   ["holeB", "Hål i plan 1-golvet – kant i tillbyggnaden", "mm (x)"],
   ["wLo", "Väggöppning mot tillbyggnaden – underkant", "mm över källargolv"],
   ["wHi", "Väggöppning mot tillbyggnaden – överkant", "mm över källargolv"],
+];
+const ST1 = [
+  ["n1", "Antal stigningar", "st"],
+  ["w1", "Varav lutande steg (överst)", "st"],
+  ["G1", "Stegdjup, raka steg", "mm"],
+  ["wd1", "Stegdjup, lutande steg (gånglinje)", "mm"],
+  ["head", "Fri höjd över trappan", "mm"],
+  ["st", "Plan 2-trappans undersida under nosningen", "mm"],
+  ["top1", "Källartrappans topp (tomt = tidigast möjliga)", "mm (x)"],
 ];
 const ST2 = [
   ["n2", "Antal stigningar", "st"],
@@ -41,17 +50,25 @@ export default function Stairs() {
   const sec = normSection(raw);
   const mirror = space.mirror !== false;
   const c2 = stair2Calc(sec);
+  const c1 = stair1Calc(sec);
+  const hLo = Math.min(sec.holeA, sec.holeB), hHi = Math.max(sec.holeA, sec.holeB);
+  const warn = [];
+  if (c1.x1 > c1.xAuto + 1) warn.push(`Källartrappans topp (x ${Math.round(c1.x1)}) ligger ${Math.round(c1.x1 - c1.xAuto)} mm för långt åt öster: mindre än ${sec.head} mm fri höjd under plan 2-trappan. Högst x ${Math.round(c1.xAuto)}.`);
+  if (hHi < c1.x1 - 1 || hLo > c1.holeLo + 1) warn.push(`Hålet i plan 1-golvet (x ${Math.round(hLo)}–${Math.round(hHi)}) räcker inte: källartrappan behöver x ${Math.round(c1.holeLo)}–${Math.round(c1.x1)} (${Math.round(c1.x1 - c1.holeLo)} långt).`);
+  { const need = c1.nosingAt(sec.xTB) + sec.head; if (sec.wHi < need) warn.push(`Väggöppningen når bara ${Math.round(sec.wHi)} över källargolv, men källartrappan behöver minst ${Math.round(need)} vid väggens östra yta (x ${Math.round(sec.xTB)}).`); }
+  if (c1.foot < sec.xW + sec.wW) warn.push(`Källartrappans fot (x ${Math.round(c1.foot)}) ligger utanför tillbyggnadens insida (x ${Math.round(sec.xW + sec.wW)}).`);
   const setSec = (k, v) => update({ sec: { ...raw, [k]: v } });
   const field = ([k, label, unit]) => (
     <label key={k} style={{ display: "contents" }}>
       <span style={{ fontSize: 13 }}>{label} ({unit})</span>
-      <input disabled={ro} inputMode="decimal" value={raw[k] ?? (SECTION_DEFAULTS[k] ?? Math.round(sec[k]))} onChange={(e) => setSec(k, e.target.value)} style={{ width: 90 }} />
+      <input disabled={ro} inputMode="decimal" value={raw[k] ?? (Number.isFinite(sec[k]) ? Math.round(sec[k]) : "")} onChange={(e) => setSec(k, e.target.value)} style={{ width: 90 }} />
     </label>
   );
   return (
     <div className="page wide">
       <h1>Trappor – sektion (steg 1: block och golv)</h1>
       <p className="sub">Bara strukturen: tre block i sidled (<b>Tillbyggnad · Trapphall · Entré</b>) och tre våningar. Plan 1 och källare har helt golv. Plan 2 har golv över tillbyggnaden och entrén men <b>inget golv över trapphallen</b>. Trappor läggs till när måtten sitter.</p>
+      {warn.map((w, i) => <p key={i} style={{ color: "#9a4a3a", fontSize: 13, margin: "2px 0" }}>⚠ {w}</p>)}
       <div style={{ display: "flex", gap: 6, margin: "6px 0", alignItems: "center", flexWrap: "wrap" }}>
         <button onClick={() => setZoom((z) => Math.max(1, z / 1.4))}>−</button>
         <button onClick={() => setZoom((z) => Math.min(6, z * 1.4))}>+</button>
@@ -71,6 +88,21 @@ export default function Stairs() {
           <h3 style={{ margin: "0 0 8px" }}>Hål och väggöppning (röda streck)</h3>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 100px", gap: 6, alignItems: "center" }}>{HOLE.map(field)}</div>
           <p className="sub" style={{ marginBottom: 0 }}>Hålet i plan 1-golvet går in i tillbyggnaden, och väggen mellan trapphall och tillbyggnad tas bort på den höjd trappan behöver. Startvärdena är grovt tagna från din handritade ring.</p>
+        </div>
+        <div className="card" style={{ padding: 12 }}>
+          <h3 style={{ margin: "0 0 8px" }}>Källartrappa</h3>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 100px", gap: 6, alignItems: "center" }}>{ST1.map((f) => field(f))}</div>
+          <table style={{ marginTop: 8, fontSize: 13, fontFamily: "ui-monospace, monospace" }}>
+            <tbody>
+              <tr><td>Stigning</td><td>{(Math.round(c1.R * 10) / 10).toString().replace(".", ",")} mm</td><td>{c1.R <= 190 && c1.R >= 120 ? "✓" : "⚠ 120–190"}</td></tr>
+              <tr><td>Raka steg</td><td>{c1.straight} × {Math.round(sec.G1)}</td><td>{sec.G1 >= 230 ? "✓" : "⚠ ≥ 230"}</td></tr>
+              <tr><td>2·stigning + stegdjup</td><td>{Math.round(c1.twoRG)} mm</td><td>{c1.twoRG >= 570 && c1.twoRG <= 660 ? "✓ (570–660)" : "⚠"}</td></tr>
+              <tr><td>Lutning (raka delen)</td><td>{(Math.round(c1.angle * 10) / 10).toString().replace(".", ",")}°</td><td>{c1.angle <= 38 ? "✓" : "⚠ brant"}</td></tr>
+              <tr><td>Lopp</td><td>{Math.round(c1.L)} mm</td><td></td></tr>
+              <tr><td>Topp / fot (x)</td><td>{Math.round(c1.x1)} / {Math.round(c1.foot)}</td><td></td></tr>
+              <tr><td>Hål i plan 1-golv behövs</td><td>x {Math.round(c1.holeLo)}–{Math.round(c1.x1)}</td><td>{Math.round(c1.x1 - c1.holeLo)} långt</td></tr>
+            </tbody>
+          </table>
         </div>
         <div className="card" style={{ padding: 12 }}>
           <h3 style={{ margin: "0 0 8px" }}>Trappa plan 1 → plan 2</h3>

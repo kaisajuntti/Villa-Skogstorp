@@ -9,7 +9,9 @@ const XF = [
   ["xE", "Entré – östra kant", "mm (plan-x)"],
   ["xTE", "Gräns trapphall | entré", "mm (plan-x)"],
   ["xTB", "Gräns tillbyggnad | trapphall", "mm (plan-x)"],
-  ["xW", "Tillbyggnad – västra kant", "mm (plan-x)"],
+  ["xW", "Tillbyggnad – västra ytterkant", "mm (plan-x)"],
+  ["wW", "Tillbyggnad – västvägg, tjocklek", "mm"],
+  ["wTB", "Vägg mot trapphallen, tjocklek", "mm"],
 ];
 const HF = [
   ["H1", "Källargolv → plan 1-golv", "mm"],
@@ -50,7 +52,7 @@ export default function Stairs() {
         <div className="card" style={{ padding: 12 }}>
           <h3 style={{ margin: "0 0 8px" }}>Sidled (x, som i planritningarna)</h3>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 100px", gap: 6, alignItems: "center" }}>{XF.map(field)}</div>
-          <p className="sub" style={{ marginBottom: 0 }}>Förslag från planritningen (plan 1): trapphallen 6 599–10 714 (4 115 bred), entrén 10 714–13 355.</p>
+          <p className="sub" style={{ marginBottom: 0 }}>Från planritningen (plan 1): tillbyggnaden är väggarna a15n (mitt 2 566, 292 tjock) och a16 (mitt 6 455, 288 tjock) = 2 420–6 599 ute, 2 712–6 311 = 3 599 inne. Trapphallen 6 599–10 714 (4 115), entrén 10 714–13 355.</p>
         </div>
         <div className="card" style={{ padding: 12 }}>
           <h3 style={{ margin: "0 0 8px" }}>Höjd</h3>

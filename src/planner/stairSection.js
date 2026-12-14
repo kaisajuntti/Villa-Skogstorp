@@ -1,8 +1,10 @@
 // Trappsektion, steg 1: bara blocken och våningarna (inga trappor). Alla mått i planritningarnas x (mm, väst = lägre x) och höjd (mm).
 // Block i x: Tillbyggnad | Trapphall | Entré. Golv: källare (helt), plan 1 (helt), plan 2 (golv över tillbyggnad och entré – INTE över trapphallen).
 export const SECTION_DEFAULTS = {
-  xW: 300,      // tillbyggnadens västra ytterkant
-  xTB: 6599,    // gräns tillbyggnad | trapphall (östra ytan på väggen a16 på plan 1)
+  xW: 2420,     // tillbyggnadens västra ytterkant (väggen a15n, mitt 2566, 292 tjock)
+  xTB: 6599,    // gräns tillbyggnad | trapphall = östra ytan på väggen a16 (mitt 6455, 288 tjock)
+  wW: 292,      // västvägg, tjocklek
+  wTB: 288,     // vägg mot trapphallen, tjocklek
   xTE: 10714,   // gräns trapphall | entré (rumsgräns s1 i plan 1)
   xE: 13355,    // entréns östra kant (gräns mot hall)
   H1: 2515,     // källargolv → plan 1-golv
@@ -16,7 +18,7 @@ export function normSection(s = {}) {
 }
 
 export function sectionSvg(sec, mirror = true) {
-  const { xW, xTB, xTE, xE, H1, H2, t, kt } = sec;
+  const { xW, xTB, xTE, xE, H1, H2, t, kt, wW, wTB } = sec;
   const left = xW - 900, right = xE + 2500;
   const P1 = H1, P2 = H1 + H2;
   const top = P2 + 1700, bot = -kt - 1000;
@@ -37,7 +39,16 @@ export function sectionSvg(sec, mirror = true) {
   for (const bl of blocks) {
     rect(bl.a, bl.b, bot + 300, top - 800, `fill="${bl.c}" fill-opacity="0.08"`);
     text((bl.a + bl.b) / 2, top - 330, bl.name, { b: 1, s: 210, c: bl.c });
-    text((bl.a + bl.b) / 2, top - 600, `${Math.round(bl.b - bl.a)} mm bred`, { s: 140, c: bl.c });
+    text((bl.a + bl.b) / 2, top - 600, bl.name === "TILLBYGGNAD" ? `${Math.round(bl.b - bl.a)} ute · ${Math.round(xTB - wTB - xW - wW)} inne` : `${Math.round(bl.b - bl.a)} mm bred`, { s: 140, c: bl.c });
+  }
+  // tillbyggnadens väggar (väst + mot trapphallen) som band, med invändigt mått
+  const wallBand = `fill="#8c887f" fill-opacity="0.55" stroke="#33312E" stroke-width="6"`;
+  rect(xW, xW + wW, bot + 300, top - 800, wallBand);
+  rect(xTB - wTB, xTB, bot + 300, top - 800, wallBand);
+  {
+    const a = xW + wW, b = xTB - wTB, y = bot + 640;
+    line(a, y, b, y, `stroke="#33312E" stroke-width="8"`); line(a, y - 60, a, y + 60, `stroke="#33312E" stroke-width="8"`); line(b, y - 60, b, y + 60, `stroke="#33312E" stroke-width="8"`);
+    text((a + b) / 2, y + 90, `invändigt ${Math.round(b - a)}`, { b: 1, s: 170 });
   }
   // floors
   const floor = (lv, a, b, thick) => rect(a, b, lv - thick, lv, slab);

@@ -347,7 +347,7 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
 
 ### Trappor – sektion (2026-12-14, omstart)
 - `#/trappor` (`src/pages/Stairs.jsx`, `src/planner/stairSection.js`, record `space:stairs.sec`): **steg 1 = bara struktur, inga trappor**
-  (ägaren ville börja om: "sätt dimensionerna först"). Tre block i planritningarnas x (mm): **Tillbyggnad** (300–6 599) · **Trapphall**
+  (ägaren ville börja om: "sätt dimensionerna först"). Tre block i planritningarnas x (mm): **Tillbyggnad** (2 420–6 599 ute, 3 599 inne: väggarna a15n + a16) · **Trapphall**
   (6 599–10 714) · **Entré** (10 714–13 355) och tre våningar: källare 0, plan 1 +2 515, plan 2 +5 713 (H1 2 515, H2 3 198). Golv: källare + plan 1
   helt; **plan 2 golv över tillbyggnad och entré men INTE över trapphallen**. Alla mått redigerbara; vyn spegelvänd (entré till vänster, sedd från norr) med växel.
   Trapporna (tidigare version, git-historiken): källartrappa 14 stigningar à 179,6 med 3 lutande steg överst, går ned åt samma håll som plan 2-trappan

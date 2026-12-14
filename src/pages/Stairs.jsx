@@ -58,6 +58,17 @@ export default function Stairs() {
   if (hHi < c1.x1 - 1 || hLo > c1.holeLo + 1) warn.push(`Hålet i plan 1-golvet (x ${Math.round(hLo)}–${Math.round(hHi)}) räcker inte: källartrappan behöver x ${Math.round(c1.holeLo)}–${Math.round(c1.x1)} (${Math.round(c1.x1 - c1.holeLo)} långt).`);
   { const need = c1.nosingAt(sec.xTB) + sec.head1; if (sec.wHi < need) warn.push(`Väggöppningen når bara ${Math.round(sec.wHi)} över källargolv, men källartrappan behöver minst ${Math.round(need)} vid väggens östra yta (x ${Math.round(sec.xTB)}).`); }
   if (c1.foot < sec.xW + sec.wW) warn.push(`Källartrappans fot (x ${Math.round(c1.foot)}) ligger utanför tillbyggnadens insida (x ${Math.round(sec.xW + sec.wW)}).`);
+  const savePdf = async () => {
+    const { newDoc, svgToJpeg } = await import("../planner/pdf.js");
+    const svg = sectionSvg(sec, mirror, { date: new Date().toISOString().slice(0, 10) });
+    const { dataUrl, ratio } = await svgToJpeg(svg, 5000);
+    const doc = newDoc({ format: "a3", orientation: "landscape" });
+    const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight(), m = 8;
+    let w = pw - 2 * m, h = w * ratio;
+    if (h > ph - 2 * m) { h = ph - 2 * m; w = h / ratio; }
+    doc.addImage(dataUrl, "JPEG", m, m, w, h);
+    doc.save("Trappsektion_Villa_Skogstorp.pdf");
+  };
   const setSec = (k, v) => update({ sec: { ...raw, [k]: v } });
   const field = ([k, label, unit]) => (
     <label key={k} style={{ display: "contents" }}>
@@ -74,10 +85,11 @@ export default function Stairs() {
         <button onClick={() => setZoom((z) => Math.max(1, z / 1.4))}>−</button>
         <button onClick={() => setZoom((z) => Math.min(6, z * 1.4))}>+</button>
         <button onClick={() => setZoom(1)}>Hela</button>
+        <button onClick={savePdf}>⬇ PDF (A3, för KA/byggare)</button>
         <label style={{ fontSize: 13, marginLeft: 8 }}><input type="checkbox" disabled={ro} checked={mirror} onChange={(e) => update({ mirror: e.target.checked })} /> Entrén till vänster (sedd från norr)</label>
       </div>
       <div style={{ overflow: "auto", WebkitOverflowScrolling: "touch", border: "1px solid #ddd" }}>
-        <div style={{ width: zoom * 100 + "%", minWidth: zoom * 100 + "%" }} dangerouslySetInnerHTML={{ __html: sectionSvg(sec, mirror) }} />
+        <div style={{ width: zoom * 100 + "%", minWidth: zoom * 100 + "%" }} dangerouslySetInnerHTML={{ __html: sectionSvg(sec, mirror, { date: new Date().toISOString().slice(0, 10) }) }} />
       </div>
       <div style={{ display: "flex", gap: 24, flexWrap: "wrap", marginTop: 12 }}>
         <div className="card" style={{ padding: 12 }}>

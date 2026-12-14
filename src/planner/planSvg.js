@@ -3,7 +3,7 @@
 // on-screen drawing (walls, openings, furniture, numbered comment markers) minus
 // all interaction/selection chrome.
 import { instSvg } from "./inst.js";
-import { resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, fmtM2, focusWallPieces } from "./geom.js";
+import { befDefsSvg, befOverlay, resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, fmtM2, focusWallPieces } from "./geom.js";
 
 const WALL = 200;
 const M = 480;
@@ -209,6 +209,11 @@ export function buildPlanSvg({ room, openings = [], items = [], walls = [], comm
       const v = w.pts[i];
       s += `<rect x="${v[0] - T / 2}" y="${v[1] - T / 2}" width="${T}" height="${T}" fill="${ink}"/>`;
     }
+  }
+  if (walls.some((w) => w.bef)) {
+    s += `<defs>${befDefsSvg()}</defs>`;
+    for (const w of walls) for (const q of befOverlay(w, openings))
+      s += `<line x1="${q[0]}" y1="${q[1]}" x2="${q[2]}" y2="${q[3]}" stroke="url(#vsbef-${q[5]})" stroke-width="${q[4]}" stroke-linecap="butt"/>`;
   }
   if (frame) s += `<g font-family="${mono}" font-size="130" fill="${blue}">` +
     `<line x1="0" y1="${-WALL - 220}" x2="${room.w}" y2="${-WALL - 220}" stroke="${blue}" stroke-width="12"/>` +

@@ -326,6 +326,25 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
     BOA/BIA. Set 2026-10-18: källare förråd/vinkällare/install = BIA, P2 trapphall = ej → BOA K 44,6 + P1 135,6 +
     P2 104,8 ≈ 285 m², BIA 39,1 m².
 
+### Källare enligt K-ritningarna + befintliga väggar (2026-12-14)
+- **Konstruktörens (K-15-1-100 / K-20-2-100) mått gäller framöver.** Källarvägg = 10 puts + 350 Exakt + 15 puts = **375 mm**; kantelement
+  100 mm utanför väggen (måtten på K-ritningen går till *utsidan kantelement*); sulan (kantförstärkningen) sticker 75 mm innanför
+  väggens insida (450 = väggutsida → sulkant). Huvuddel 4 550 utsida kantelement = **3 600 invändigt**; totallängd 11 670 =
+  4 259 + 3 270 + 4 141 (utsida kantelement), duschrummets utbyggnad 2 150; invändig längd 10 720; fri höjd källare 2 217, bjälklag 298.
+- Annexväggarna (nya källaren) är ritade som 375 mm med **hela mm på ytorna** (centrum på .5): invändig norr 680, väst 2 830 / öst 6 430,
+  söder 11 400; duschrummet 680–2 455 × 4 939–7 259 (klart 1 775 × 2 320). Ändrade vägglivet ≠ arkitektens (398) – innermåtten ±1–30 mm.
+  Alla väggar ska ha jämn tjocklek i mm i plant så att ytorna hamnar på heltal (375 → centrum på .5, 669 → 670).
+- **Fickvägg duschrum ↔ gym** (x 2 643): tunn vägg 100 mm (y 4 939–6 850) med skjutdörr 850 (fickdörr, parkerar norrut, öppning y 5 950–6 800)
+  + södra pelaren 375 × 409 mm. Bärande balk över 2 319-öppningen = konstruktörens fråga (byggaren tar den). Vägghängd WC sitter på norra väggen.
+- **Befintliga väggar som bevaras** (`wall.bef = "sten" | "tra"`, `BEF` + `befOverlay` i `geom.js`, ritas snedstreckat ovanpå vanlig vägg i planern
+  och PDF:en; knappar "Befintlig sten / trä" i ✏️ Väggar): naturstenssockel (a2, a3, a4, a8, a9, a10) och smalare träväggar till förrådet under
+  verandan (a5, a7, a16, a17). Övriga väggar byggs nya (svarta) – K stämmer inte överallt, vissa stenväggar föll ut vid grävningen.
+- **Planern fäster nu objekt** (`edgeMagnet` i geom.js): drag fångas plant mot väggytor och andra objekts kanter (≤ 40 mm, av med
+  "Fäst mot objekt"), annars 50 mm-nät; valt objekt har exakta fält **X, Y, B, D** (mm). Orsak till gamla mm-glapp: absolut 50 mm-nät
+  mot väggytor på udda värden. Väggar som flyttas på kroppen snappar fortfarande 50.
+- `window.prompt` fungerar inte på iOS → `src/ask.jsx` (`ask()`); fokusläget skonar hela väggtjockleken (`focusWallPieces`).
+- Rum-id i källaren: bastu = `a3`, dusch/WC = `a5` (virtuella rum har egen space-post – byt inte id). KPR (a7/a27) borttagen av ägaren 2026-12-14.
+
 ### Inspirationsbilder (2026-10-04)
 - Space field **`inspo: [{id, title, photo, path, note}]`** (AI renders / moodboards of the finished room). `InspoGallery`
   (Spaces.jsx) = own section at the top of Dokument (upload ✨, big images, title/note, ↑/↓, Ta bort); `InspoLightbox`

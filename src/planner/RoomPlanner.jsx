@@ -6,7 +6,7 @@ import { uploadPhoto, deletePhoto } from "../photos.js";
 import { useSpace } from "../state.js";
 import { LAYERS, LAYER_KEYS, kindDef, sysColor, instSvg, layerPins, layerQuestions, layerHit, ptRadius, LINE_W } from "./inst.js";
 import { buildPlanSvg, itemLabel, coveredItemIds, stairLines } from "./planSvg.js";
-import { snapCandidates as featurePoints, faceSnap, resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, AREA_KINDS, fmtM2, regionAt, regionRects, focusWallPieces } from "./geom.js";
+import { snapCandidates as featurePoints, faceSnap, resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, AREA_KINDS, fmtM2, regionAt, regionRects, focusWallPieces, edgeMagnet } from "./geom.js";
 
 // Ported from kok-planner-v2 (Claude artifact) — behavior parity.
 // Props: storageKey (per-room persistence key), title (room name for header),
@@ -801,11 +801,12 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
         return { ...it, x: clamp(snap(p.x - off.dx), -OUT, room.w + OUT), y: clamp(snap(p.y - off.dy), -OUT, room.l + OUT) };
       }));
     } else {
-      setItems((a) => a.map((it) => it.id === d.id ? {
-        ...it,
-        x: clamp(snap(p.x - d.dx), -OUT, room.w + OUT),
-        y: clamp(snap(p.y - d.dy), -OUT, room.l + OUT),
-      } : it));
+      setItems((a) => a.map((it) => {
+        if (it.id !== d.id) return it;
+        const rx = p.x - d.dx, ry = p.y - d.dy;
+        const m = snapOn ? edgeMagnet({ walls, items: a }, it, rx, ry, 40) : { x: rx, y: ry, hx: false, hy: false };
+        return { ...it, x: clamp(m.hx ? Math.round(m.x) : snap(rx), -OUT, room.w + OUT), y: clamp(m.hy ? Math.round(m.y) : snap(ry), -OUT, room.l + OUT) };
+      }));
     }
   };
   const onDownCapture = (e) => {
@@ -1861,6 +1862,13 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
               <button style={btn} onClick={() => updIt((i) => ({ ...i, h: clamp(i.h - 50, 50, 20000) }))}>D −</button>
               <button style={btn} onClick={() => updIt((i) => ({ ...i, h: clamp(i.h + 50, 50, 20000) }))}>D +</button>
               <button style={btn} onClick={() => updIt((i) => ({ ...i, w: i.h, h: i.w }))}>⟳ 90°</button>
+              {[["X", "x"], ["Y", "y"], ["B", "w"], ["D", "h"]].map(([lbl, key]) => (
+                <label key={key} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 12, color: "#7A756E" }}>{lbl}
+                  <input type="number" inputMode="numeric" key={key + selIt[key]} defaultValue={selIt[key]} style={{ width: 70, fontFamily: mono, fontSize: 13, padding: "5px 4px", border: "1px solid #C9C4BA", borderRadius: 6, background: "#FAF8F3" }}
+                    onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+                    onBlur={(e) => { const v = Math.round(Number(e.target.value)); if (Number.isFinite(v) && v !== selIt[key] && (key === "x" || key === "y" || v >= 10)) updIt((i) => ({ ...i, [key]: v })); }} />
+                </label>
+              ))}
               <button style={btn} onClick={() => {
                 pushUndo();
                 const id = uid("i");

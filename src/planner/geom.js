@@ -122,6 +122,38 @@ export function faceSnap({ walls = [] }, p, tol) {
   return best;
 }
 
+
+// Magnet for dragging an object: snaps its edges flush to nearby wall faces and to other objects' edges
+// (within `tol` mm), so furniture ends up exactly against walls instead of on an absolute 50 mm grid.
+// Returns { x, y, hx, hy } – hx/hy tell whether that axis snapped to a feature.
+export function edgeMagnet({ walls = [], items = [] }, it, x, y, tol = 40) {
+  const vx = [], hy = []; // vertical lines { c, lo, hi } (x = c, spans y lo..hi) and horizontal ones
+  for (const w of walls) {
+    if (w.sep || !w.pts) continue;
+    const h = (w.w ?? WALL) / 2;
+    for (let s = 0; s < w.pts.length - 1; s++) {
+      const A = w.pts[s], B = w.pts[s + 1];
+      if (Math.abs(A[0] - B[0]) < 1) { const lo = Math.min(A[1], B[1]) - h, hi = Math.max(A[1], B[1]) + h; vx.push({ c: A[0] - h, lo, hi }, { c: A[0] + h, lo, hi }); }
+      else if (Math.abs(A[1] - B[1]) < 1) { const lo = Math.min(A[0], B[0]) - h, hi = Math.max(A[0], B[0]) + h; hy.push({ c: A[1] - h, lo, hi }, { c: A[1] + h, lo, hi }); }
+    }
+  }
+  for (const o of items) {
+    if (o.id === it.id) continue;
+    vx.push({ c: o.x, lo: o.y, hi: o.y + o.h }, { c: o.x + o.w, lo: o.y, hi: o.y + o.h });
+    hy.push({ c: o.y, lo: o.x, hi: o.x + o.w }, { c: o.y + o.h, lo: o.x, hi: o.x + o.w });
+  }
+  const pick = (lines, a, len, b, blen) => {
+    let best = null, bd = tol + 1;
+    for (const l of lines) {
+      if (b + blen < l.lo - 5 || b > l.hi + 5) continue; // only features the object actually runs along
+      for (const d of [l.c - a, l.c - (a + len)]) if (Math.abs(d) < bd) { bd = Math.abs(d); best = a + d; }
+    }
+    return best;
+  };
+  const nx = pick(vx, x, it.w, y, it.h), ny = pick(hy, y, it.h, x, it.w);
+  return { x: nx ?? x, y: ny ?? y, hx: nx != null, hy: ny != null };
+}
+
 // ---------- dimension lines ----------
 // dm = { id, a, b, off, ra?, rb?, ax?: "x"|"y", lt?, ls? }. `ax` keeps a dimension horizontal ("x")
 // or vertical ("y") when its anchors move; `lt` slides the label along the line, `ls: -1` puts it on

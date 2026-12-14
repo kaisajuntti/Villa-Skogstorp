@@ -332,7 +332,7 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
   väggens insida (450 = väggutsida → sulkant). Huvuddel 4 550 utsida kantelement = **3 600 invändigt**; totallängd 11 670 =
   4 259 + 3 270 + 4 141 (utsida kantelement), duschrummets utbyggnad 2 150; invändig längd 10 720; fri höjd källare 2 217, bjälklag 298.
 - Annexväggarna (nya källaren) är ritade som 375 mm med **hela mm på ytorna** (centrum på .5): invändig norr 680, väst 2 830 / öst 6 430,
-  söder 11 400; duschrummet 680–2 455 × 4 939–7 259 (klart 1 775 × 2 320). Ändrade vägglivet ≠ arkitektens (398) – innermåtten ±1–30 mm.
+  söder 11 400 (**gymmet också 3 600 invändigt, 2 830–6 430** – östväggen x 6 617,5 går rakt genom hela annexet; exakt läge mot befintligt hus/källare justeras på plats); duschrummet 680–2 455 × 4 939–7 259 (klart 1 775 × 2 320). Ändrade vägglivet ≠ arkitektens (398) – innermåtten ±1–30 mm.
   Alla väggar ska ha jämn tjocklek i mm i plant så att ytorna hamnar på heltal (375 → centrum på .5, 669 → 670).
 - **Fickvägg duschrum ↔ gym** (x 2 643): tunn vägg 100 mm (y 4 939–6 850) med skjutdörr 850 (fickdörr, parkerar norrut, öppning y 5 950–6 800)
   + södra pelaren 375 × 409 mm. Bärande balk över 2 319-öppningen = konstruktörens fråga (byggaren tar den). Vägghängd WC sitter på norra väggen.

@@ -5,7 +5,7 @@
 export const STAIR_DEFAULTS = {
   s1: { name: "Källare → Plan 1 (går nedåt åt höger, under trappa 2)", H: 2515, n: 14, w: 3, wd: 300, G: 250, t: 298, head: 2000, width: 800, land: 0 },
   s2: { name: "Plan 1 → Plan 2 (avsats ett steg under golvet)", H: 3195, n: 16, w: 0, wd: 300, G: 250, t: 298, head: 2000, width: 900, land: 900 },
-  off2: 0, x1: "", st: 200, // st = trappans undersida (tjocklek under nosningen); x1 = källartrappans topp i sidled (tomt = automatiskt)
+  x2: 11211, x1: "", st: 200, // x2 = plan 2-trappans fot (plan-x), x1 = källartrappans topp (plan-x, tomt = automatiskt), st = trappans undersida under nosningen
 };
 const num = (v, d) => { const x = parseFloat(String(v).replace(",", ".").replace(/\s/g, "")); return Number.isFinite(x) ? x : d; };
 
@@ -36,20 +36,28 @@ export function stairCalc(p) {
   };
 }
 
-// Källartrappans topp (x för översta stigningen, trappan går nedåt åt höger): så fort undersidan på trappa 2 ligger
-// minst `head` över plan 1-golvet. x2 = trappa 2:s fot.
-export function autoX1(c2, x2, st, head) {
-  for (let k = 1; k <= c2.n; k++) if (k * c2.R - st >= head) return x2 + c2.X[k - 1];
-  return x2 + c2.L;
+// Källartrappan går nedåt åt samma håll som trappa 2 stiger. Returnerar avståndet från trappa 2:s fot (längs trappan)
+// där undersidan (nosningslinjen − st) når `head` över plan 1-golvet – det tidigaste stället källartrappans topp kan ligga.
+// Räknar på den raka linjen mellan nosningarna (inte steg för steg).
+export function autoDist(c2, st, head) {
+  let px = 0, py = c2.R - st;
+  if (py >= head) return 0;
+  for (let k = 2; k <= c2.n; k++) {
+    const x = c2.X[k - 1], y = k * c2.R - st;
+    if (y >= head) return px + (x - px) * (head - py) / (y - py);
+    px = x; py = y;
+  }
+  return c2.L;
 }
 
 // Section drawing (SVG string). stairs = [{c, base, x0, label}] in a shared coordinate system.
-export function stairSvg(list, marks = []) {
-  const W = Math.max(...list.map((s) => s.x0 + s.c.L)) + 1800;
+export function stairSvg(list, marks = [], anchors = []) {
+  const ax = anchors.map((q) => q.x);
+  const W = Math.max(...list.map((s) => s.x0 + s.c.L), ...ax) + 1500;
   const px = (s, X) => (s.dir < 0 ? s.x0 + s.c.L - X : s.x0 + X); // world x of local run position X (from the foot)
   const top = Math.max(...list.map((s) => s.base + s.c.H)) + 1500;
   const mx = marks.map((m) => parseFloat(String(m.from).replace(',', '.'))).filter(Number.isFinite);
-  const bot = -1500, left = Math.min(-1400, ...mx.map((v) => v - 400));
+  const bot = -1500, left = Math.min(...list.map((s) => s.x0), ...mx, ...ax) - 1500;
   const out = [];
   const Y = (y) => top - y;
   const line = (x1, y1, x2, y2, st) => out.push(`<line x1="${x1}" y1="${Y(y1)}" x2="${x2}" y2="${Y(y2)}" ${st}/>`);
@@ -70,7 +78,7 @@ export function stairSvg(list, marks = []) {
     for (const [a, b] of holes) { if (a > x) rect(x, y0, a - x, t, slab); x = b; }
     rect(x, y0, W - x, t, slab);
     line(left, lv, W, lv, `stroke="#33312E" stroke-width="6" stroke-dasharray="40 30"`);
-    txt(left + 20, lv + 40, "Golv +" + Math.round(lv - lowest) + "");
+    txt(left + 20, lv + 40, "Golv +" + Math.round(lv - lowest));
   }
   for (const s of list) {
     const { c, x0, base } = s;
@@ -86,10 +94,10 @@ export function stairSvg(list, marks = []) {
     }
     // headroom line: nosing line offset by head
     const a = [px(s, c.X[0]), base + c.R + c.head], b = [px(s, c.X[c.n - 1]), base + c.n * c.R + c.head];
-    if (s.dir > 0) line(a[0], a[1], b[0], b[1], `stroke="#9a4a3a" stroke-width="8" stroke-dasharray="30 24"`);
+    if (s.up) line(a[0], a[1], b[0], b[1], `stroke="#9a4a3a" stroke-width="8" stroke-dasharray="30 24"`);
     // hole + run dims: stairs that go up are dimensioned above the top floor, stairs that go down below the bottom floor
     const [hx1, hx2] = s.dir < 0 ? [x0, x0 + c.L - c.xs] : [x0 + c.xs, x0 + c.L];
-    const up = s.dir > 0;
+    const up = !!s.up;
     const hy = up ? Math.max(...list.map((q) => q.base + q.c.H)) + 450 : lowest - 500;
     const ry = up ? hy + 450 : hy - 450;
     const guide = (x, y1, y2) => line(x, y1, x, y2, `stroke="#999" stroke-width="5" stroke-dasharray="20 20"`);
@@ -105,12 +113,19 @@ export function stairSvg(list, marks = []) {
     dimRow(x0, x0 + c.L, ry, "lopp " + Math.round(c.L) + " · " + s.label, up ? base + c.H : base);
     if (c.w > 0) {
       const i0 = c.n - 1 - c.w - (c.land ? 1 : 0);
-      txt(px(s, c.X[i0]) + (s.dir < 0 ? 40 : -40) - (s.dir > 0 ? 700 : 0), base + (c.n - c.w - (c.land ? 1 : 0)) * c.R + 120, c.w + " lutande steg", `fill="#9a4a3a"`);
+      txt(Math.min(px(s, c.X[i0]), px(s, c.X[i0 + c.w])) + 40, base + (c.n - c.w - (c.land ? 1 : 0)) * c.R + 120, c.w + " lutande steg", `fill="#9a4a3a"`);
     }
     // rise dim
     line(x0 - 200, base, x0 - 200, base + c.H, `stroke="#33312E" stroke-width="8"`);
     out.push(`<text transform="translate(${x0 - 260},${Y(base + c.H / 2)}) rotate(-90)" font-size="130" font-family="ui-monospace,monospace" fill="#33312E">${Math.round(c.H)}</text>`);
   }
+  // anchors: fixed plan features { x, level 0|1|2, label }
+  const lvA = [0, list[0].c.H, list[0].c.H + (list[1] ? list[1].c.H : 0)];
+  anchors.forEach((q, i) => {
+    const y0 = lvA[q.level] ?? 0;
+    line(q.x, y0 - 100, q.x, y0 + 700, `stroke="#7a2e8c" stroke-width="10"`);
+    txt(q.x + 25, y0 + 620 - (i % 2) * 150, `${q.label} ${Math.round(q.x)}`, `fill="#7a2e8c" font-size="110"`);
+  });
   // markers: { label, level 0|1|2, kind "golv"|"dorr", from, to (blank = open end), h (door height) }
   const lv = [0, list[0].c.H, list[0].c.H + (list[1] ? list[1].c.H : 0)];
   const mc = { golv: "#2f7d4f", dorr: "#b06a00" };
@@ -134,3 +149,10 @@ export function stairSvg(list, marks = []) {
   const vb = `${left} 0 ${W - left} ${top - bot}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" style="width:100%;height:auto;background:#FAF8F3;border:1px solid #ddd">${out.join("")}</svg>`;
 }
+
+// Fasta punkter i planritningarna (plan 1-/källarkoordinater, mm; väst = lägre x). Källa: u-p1-hela / u-k-hela 2026-12-14.
+export const ANCHORS = [
+  { x: 5650, level: 1, label: "a23 östra yta", wall: "min" }, // vägg väster om korridoren på plan 1: hålet får inte gå förbi
+  { x: 6430, level: 0, label: "gym östvägg (insida)" },
+  { x: 8513, level: 0, label: "källarschakt östvägg (insida)", wall: "max" }, // källartrappans topp får inte gå förbi
+];

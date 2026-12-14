@@ -345,6 +345,12 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
 - `window.prompt` fungerar inte på iOS → `src/ask.jsx` (`ask()`); fokusläget skonar hela väggtjockleken (`focusWallPieces`).
 - Rum-id i källaren: bastu = `a3`, dusch/WC = `a5` (virtuella rum har egen space-post – byt inte id). KPR (a7/a27) borttagen av ägaren 2026-12-14.
 
+### Trappor – sektion (2026-12-14)
+- `#/trappor` (`src/pages/Stairs.jsx`, nav "Trappor", record `space:stairs` = `{s1, s2, off2}`; maths + SVG in `src/planner/stairs.js`):
+  2D sidovy för källare→P1 (H 2 515, 14 stigningar → 179,6 mm, 3 lutande steg överst + 10 raka à 250, 2R+G 609, ≈36°) och P1→P2
+  (H 3 195 = antagande, att bekräfta). Visar hål i bjälklaget (där 2 000 fri höjd över nosningarna ryms under bjälklaget 298) och varnar om
+  trappa 2:s fot hamnar över hålet i trappa 1. BBR 8:23 verifieras med KA. Planritningarnas trappor är ännu inte justerade efter den.
+
 ### Inspirationsbilder (2026-10-04)
 - Space field **`inspo: [{id, title, photo, path, note}]`** (AI renders / moodboards of the finished room). `InspoGallery`
   (Spaces.jsx) = own section at the top of Dokument (upload ✨, big images, title/note, ↑/↓, Ta bort); `InspoLightbox`

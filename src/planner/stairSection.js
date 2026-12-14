@@ -185,7 +185,11 @@ export function sectionSvg(sec, mirror = true, meta = {}) {
     const treads = [[c2.foot, P1]];
     for (let k = 1; k <= c2.n2; k++) { treads.push([xs(k), P1 + k * c2.R]); if (k < c2.n2) treads.push([xs(k + 1), P1 + k * c2.R]); }
     const body = [...treads, ...underPts(c2.foot, c2.top).reverse().filter((q) => q[0] <= c2.foot)];
-    poly(body, `fill="#D4CEC2" stroke="#2f7d4f" stroke-width="14" stroke-linejoin="round"`);
+    poly(body, `fill="#ECE8DE" stroke="#2f7d4f" stroke-width="14" stroke-linejoin="round"`);
+    // vange (bärande sidoplank): remsa mellan nosningslinjen och undersidan
+    const nos = []; for (let k = 1; k <= c2.n2; k++) nos.push([xs(k), P1 + k * c2.R]);
+    poly([...nos, ...underPts(c2.foot, c2.top).reverse().filter((q) => q[0] <= c2.foot)], `fill="#C9AE84" fill-opacity="0.85" stroke="#6b5430" stroke-width="10" stroke-linejoin="round"`);
+    { const km = Math.max(1, Math.floor(c2.n2 / 2)), [xm, ym] = nos[km - 1]; text(xm - 80, ym - sec.st - 330, "vange", { s: 120, c: "#6b5430", a: "end" }); }
     open2 = { xe, xw, ue: under(xe), uw: under(xw) };
     const yC = P2 + 450, yT = P2 + 880;
     const land = sec.land2 > 0 ? sec.land2 : 0;
@@ -299,6 +303,8 @@ export function sectionSvg(sec, mirror = true, meta = {}) {
     KV("Under plan 2-trappa (krav / topp)", `${nf(sec.head)} / ${Number.isFinite(free2) ? nf(free2) : "–"}`, { c: free2 >= sec.head - 1 ? "#1f7a3a" : "#c0392b" });
     KV("Mäts lodrätt från nosningslinjen", "", { b: false });
     KV("Plan 2-trappans undersida", `${nf(sec.st)} under nosning`);
+    KV("Vange (sida), höjd vinkelrätt", `${nf(sec.st * Math.cos(Math.atan2(c2.R, sec.G2)))}`, { c: sec.st * Math.cos(Math.atan2(c2.R, sec.G2)) >= 190 ? "#1f7a3a" : "#c0392b" });
+    KV("   smal vange, ca 45 × 200–220 mm", "dimensioneras av konstruktör");
   }
   H("HÅL OCH FÖNSTER", "#c0392b");
   KV("① Hål i plan 1-golv", `${nf(hHi - hLo)} långt`);

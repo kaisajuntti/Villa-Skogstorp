@@ -1,6 +1,6 @@
 // Trappor: 2D side section for the stairs (slopes, riser/tread, slab hole, headroom).
 // Record space:stairs = { s1, s2, off2 } (see STAIR_DEFAULTS in planner/stairs.js).
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useSpace } from "../state.js";
 import { canEdit } from "../config.js";
 import { STAIR_DEFAULTS, stairCalc, stairSvg, autoX1 } from "../planner/stairs.js";
@@ -14,6 +14,7 @@ const f1 = (v) => (Math.round(v * 10) / 10).toString().replace(".", ",");
 
 export default function Stairs() {
   const ro = !canEdit();
+  const [zoom, setZoom] = useState(1);
   const [space, update] = useSpace("stairs");
   const s1 = { ...STAIR_DEFAULTS.s1, ...(space?.s1 || {}) };
   const s2 = { ...STAIR_DEFAULTS.s2, ...(space?.s2 || {}) };
@@ -61,7 +62,15 @@ export default function Stairs() {
       <h1>Trappor – sektion</h1>
       <p className="sub">Sidovy av trapporna, båda går åt höger: plan 2-trappan stiger, källartrappan går ner under den så fort det är minst fri höjd under trappa 2:s undersida. Lutande steg (röd markering) ligger överst. Rödstreckad linje = fri höjd över nosningarna; hålet i bjälklaget börjar där den linjen når bjälklagets undersida. Kontrollera krav (BBR 8:23) med KA.</p>
       {warn.map((w, i) => <p key={i} style={{ color: "#9a4a3a", fontSize: 13 }}>⚠ {w}</p>)}
-      <div dangerouslySetInnerHTML={{ __html: svg }} />
+      <div style={{ display: "flex", gap: 6, margin: "6px 0" }}>
+        <button onClick={() => setZoom((z) => Math.max(1, z / 1.4))}>−</button>
+        <button onClick={() => setZoom((z) => Math.min(6, z * 1.4))}>+</button>
+        <button onClick={() => setZoom(1)}>Hela</button>
+        <span className="sub" style={{ margin: 0, alignSelf: "center" }}>Zoom {Math.round(zoom * 100)} % – dra/rulla för att flytta</span>
+      </div>
+      <div style={{ overflow: "auto", WebkitOverflowScrolling: "touch", maxHeight: "75vh", border: "1px solid #ddd" }}>
+        <div style={{ width: zoom * 100 + "%", minWidth: zoom * 100 + "%" }} dangerouslySetInnerHTML={{ __html: svg }} />
+      </div>
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
         {panel("s1", s1, c1)}
         {panel("s2", s2, c2)}

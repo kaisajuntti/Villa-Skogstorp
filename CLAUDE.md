@@ -345,11 +345,13 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
 - `window.prompt` fungerar inte på iOS → `src/ask.jsx` (`ask()`); fokusläget skonar hela väggtjockleken (`focusWallPieces`).
 - Rum-id i källaren: bastu = `a3`, dusch/WC = `a5` (virtuella rum har egen space-post – byt inte id). KPR (a7/a27) borttagen av ägaren 2026-12-14.
 
-### Trappor – sektion (2026-12-14)
-- `#/trappor` (`src/pages/Stairs.jsx`, nav "Trappor", record `space:stairs` = `{s1, s2, off2}`; maths + SVG in `src/planner/stairs.js`):
-  2D sidovy för källare→P1 (H 2 515, 14 stigningar → 179,6 mm, 3 lutande steg överst + 10 raka à 250, 2R+G 609, ≈36°) och P1→P2
-  (H 3 195 = antagande, att bekräfta). Visar hål i bjälklaget (där 2 000 fri höjd över nosningarna ryms under bjälklaget 298) och varnar om
-  trappa 2:s fot hamnar över hålet i trappa 1. BBR 8:23 verifieras med KA. Källartrappan går NEDÅT åt samma håll som plan 2-trappan stiger, under den: toppen (x1) hamnar så tidigt det går, där trappa 2:s undersida (nosning − 200) är ≥ 2 000 över plan 1-golvet (auto, kan överstyras). Plan 2-trappan har avsats (900) ett steg under övre golvet. Båda våningshöjderna bekräftade av ägaren (ungefär). **Ritas i planritningarnas x (mm, väst = vänster)**: `x2` = plan 2-trappans fot (11 211 enligt `trappa-p1` i u-p1-hela), källartrappans topp tidigast 2 505 mm väster därom (`autoDist`, rak linje mellan nosningarna), fasta ankare (`ANCHORS`: a23 östra yta 5 650 på plan 1, gym östvägg 6 430, källarschaktets östvägg 8 513) ger varningar. Fasta mått visas i tabell. Planritningarnas trappor är ännu inte justerade efter den.
+### Trappor – sektion (2026-12-14, omstart)
+- `#/trappor` (`src/pages/Stairs.jsx`, `src/planner/stairSection.js`, record `space:stairs.sec`): **steg 1 = bara struktur, inga trappor**
+  (ägaren ville börja om: "sätt dimensionerna först"). Tre block i planritningarnas x (mm): **Tillbyggnad** (300–6 599) · **Trapphall**
+  (6 599–10 714) · **Entré** (10 714–13 355) och tre våningar: källare 0, plan 1 +2 515, plan 2 +5 713 (H1 2 515, H2 3 198). Golv: källare + plan 1
+  helt; **plan 2 golv över tillbyggnad och entré men INTE över trapphallen**. Alla mått redigerbara; vyn spegelvänd (entré till vänster, sedd från norr) med växel.
+  Trapporna (tidigare version, git-historiken): källartrappa 14 stigningar à 179,6 med 3 lutande steg överst, går ned åt samma håll som plan 2-trappan
+  stiger, under den; plan 2-trappa med avsats ett steg under övre golvet; tidigast 2 505 mm från plan 2-trappans fot för 2 000 fri höjd. Läggs tillbaka när blocken sitter.
 
 ### Inspirationsbilder (2026-10-04)
 - Space field **`inspo: [{id, title, photo, path, note}]`** (AI renders / moodboards of the finished room). `InspoGallery`

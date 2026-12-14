@@ -1,0 +1,73 @@
+// Trappsektion, steg 1: bara blocken och våningarna (inga trappor). Alla mått i planritningarnas x (mm, väst = lägre x) och höjd (mm).
+// Block i x: Tillbyggnad | Trapphall | Entré. Golv: källare (helt), plan 1 (helt), plan 2 (golv över tillbyggnad och entré – INTE över trapphallen).
+export const SECTION_DEFAULTS = {
+  xW: 300,      // tillbyggnadens västra ytterkant
+  xTB: 6599,    // gräns tillbyggnad | trapphall (östra ytan på väggen a16 på plan 1)
+  xTE: 10714,   // gräns trapphall | entré (rumsgräns s1 i plan 1)
+  xE: 13355,    // entréns östra kant (gräns mot hall)
+  H1: 2515,     // källargolv → plan 1-golv
+  H2: 3198,     // plan 1-golv → plan 2-golv
+  t: 298,       // bjälklagets tjocklek
+  kt: 150,      // källarplattans tjocklek
+};
+const n = (v, d) => { const x = parseFloat(String(v ?? "").replace(",", ".").replace(/\s/g, "")); return Number.isFinite(x) ? x : d; };
+export function normSection(s = {}) {
+  const o = {}; for (const k in SECTION_DEFAULTS) o[k] = n(s[k], SECTION_DEFAULTS[k]); return o;
+}
+
+export function sectionSvg(sec, mirror = true) {
+  const { xW, xTB, xTE, xE, H1, H2, t, kt } = sec;
+  const left = xW - 900, right = xE + 2500;
+  const P1 = H1, P2 = H1 + H2;
+  const top = P2 + 1700, bot = -kt - 1000;
+  const W = right - left;
+  const X = (x) => (mirror ? left + right - x : x); // mirrored x for geometry
+  const Y = (y) => top - y;
+  const g = [], tx = [];
+  const line = (x1, y1, x2, y2, st) => g.push(`<line x1="${X(x1)}" y1="${Y(y1)}" x2="${X(x2)}" y2="${Y(y2)}" ${st}/>`);
+  const rect = (xa, xb, ya, yb, st) => g.push(`<rect x="${Math.min(X(xa), X(xb))}" y="${Y(Math.max(ya, yb))}" width="${Math.abs(xb - xa)}" height="${Math.abs(yb - ya)}" ${st}/>`);
+  const text = (x, y, s, o = {}) => tx.push(`<text x="${X(x)}" y="${Y(y)}" text-anchor="${o.a || "middle"}" font-size="${o.s || 150}" font-weight="${o.b ? 700 : 400}" font-family="ui-monospace,monospace" fill="${o.c || "#33312E"}">${s}</text>`);
+  const slab = `fill="#C9C4BA" stroke="#33312E" stroke-width="12"`;
+  const blocks = [
+    { name: "TILLBYGGNAD", a: xW, b: xTB, c: "#5A7A8C" },
+    { name: "TRAPPHALL", a: xTB, b: xTE, c: "#9a4a3a" },
+    { name: "ENTRÉ", a: xTE, b: xE, c: "#2f7d4f" },
+  ];
+  // block bands (background) + names
+  for (const bl of blocks) {
+    rect(bl.a, bl.b, bot + 300, top - 800, `fill="${bl.c}" fill-opacity="0.08"`);
+    text((bl.a + bl.b) / 2, top - 330, bl.name, { b: 1, s: 210, c: bl.c });
+    text((bl.a + bl.b) / 2, top - 600, `${Math.round(bl.b - bl.a)} mm bred`, { s: 140, c: bl.c });
+  }
+  // floors
+  const floor = (lv, a, b, thick) => rect(a, b, lv - thick, lv, slab);
+  floor(0, xW, xE, kt);                       // källarplatta: helt
+  floor(P1, xW, xE, t);                       // plan 1: helt
+  floor(P2, xW, xTB, t);                      // plan 2: över tillbyggnaden
+  floor(P2, xTE, xE, t);                      // plan 2: över entrén
+  // (inget golv plan 2 över trapphallen: öppet upp mot taket)
+  tx.push(`<text x="${X((xTB + xTE) / 2)}" y="${Y(P2 + t / 2 + 90)}" text-anchor="middle" font-size="150" fill="#9a4a3a" font-family="ui-monospace,monospace">ingen bjälklag – öppet</text>`);
+  // level lines + labels (left margin = west side; labels on the outer edge)
+  for (const [lv, label] of [[0, "KÄLLARE golv"], [P1, "PLAN 1 golv"], [P2, "PLAN 2 golv"]]) {
+    line(xW - 400, lv, xE + 400, lv, `stroke="#33312E" stroke-width="6" stroke-dasharray="40 30"`);
+    text(xE + 420, lv + 60, `${label} +${lv}`, { a: mirror ? "end" : "start", s: 140 });
+  }
+  // height dims
+  const dimV = (x, y1, y2, label) => {
+    line(x, y1, x, y2, `stroke="#33312E" stroke-width="8"`);
+    line(x - 60, y1, x + 60, y1, `stroke="#33312E" stroke-width="8"`);
+    line(x - 60, y2, x + 60, y2, `stroke="#33312E" stroke-width="8"`);
+    tx.push(`<text transform="translate(${X(x) - 40},${Y((y1 + y2) / 2)}) rotate(-90)" text-anchor="middle" font-size="170" font-weight="700" font-family="ui-monospace,monospace" fill="#33312E">${label}</text>`);
+  };
+  dimV(xW - 250, 0, P1, H1);
+  dimV(xW - 250, P1, P2, H2);
+  // boundaries: big vertical lines + big x labels at bottom
+  const bnd = [[xW, "tillbyggnad väst"], [xTB, "tillbyggnad | trapphall"], [xTE, "trapphall | entré"], [xE, "entré öst"]];
+  bnd.forEach(([x, label], i) => {
+    line(x, bot + 300, x, top - 800, `stroke="#33312E" stroke-width="14"`);
+    text(x, bot + 120 - (i % 2) * 260, `x ${Math.round(x)}`, { b: 1, s: 190 });
+  });
+  const vb = `${left} 0 ${W} ${top - bot + 400}`;
+  const grp = mirror ? g.join("") : g.join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" style="width:100%;height:auto;background:#FAF8F3;border:1px solid #ddd">${grp}${tx.join("")}</svg>`;
+}

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useSpace } from "../state.js";
 import { canEdit } from "../config.js";
-import { SECTION_DEFAULTS, normSection, sectionSvg } from "../planner/stairSection.js";
+import { SECTION_DEFAULTS, normSection, sectionSvg, stair2Calc } from "../planner/stairSection.js";
 
 const XF = [
   ["xE", "Entré – östra kant", "mm (plan-x)"],
@@ -18,6 +18,12 @@ const HOLE = [
   ["holeB", "Hål i plan 1-golvet – kant i tillbyggnaden", "mm (x)"],
   ["wLo", "Väggöppning mot tillbyggnaden – underkant", "mm över källargolv"],
   ["wHi", "Väggöppning mot tillbyggnaden – överkant", "mm över källargolv"],
+];
+const ST2 = [
+  ["n2", "Antal stigningar", "st"],
+  ["G2", "Stegdjup, raka steg", "mm"],
+  ["land2", "Avsats överst (0 = ingen)", "mm"],
+  ["top2", "Trappans topp (översta stigningen)", "mm (x)"],
 ];
 const HF = [
   ["H1", "Källargolv → plan 1-golv", "mm"],
@@ -34,6 +40,7 @@ export default function Stairs() {
   const raw = space.sec || {};
   const sec = normSection(raw);
   const mirror = space.mirror !== false;
+  const c2 = stair2Calc(sec);
   const setSec = (k, v) => update({ sec: { ...raw, [k]: v } });
   const field = ([k, label, unit]) => (
     <label key={k} style={{ display: "contents" }}>
@@ -64,6 +71,20 @@ export default function Stairs() {
           <h3 style={{ margin: "0 0 8px" }}>Hål och väggöppning (röda streck)</h3>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 100px", gap: 6, alignItems: "center" }}>{HOLE.map(field)}</div>
           <p className="sub" style={{ marginBottom: 0 }}>Hålet i plan 1-golvet går in i tillbyggnaden, och väggen mellan trapphall och tillbyggnad tas bort på den höjd trappan behöver. Startvärdena är grovt tagna från din handritade ring.</p>
+        </div>
+        <div className="card" style={{ padding: 12 }}>
+          <h3 style={{ margin: "0 0 8px" }}>Trappa plan 1 → plan 2</h3>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 100px", gap: 6, alignItems: "center" }}>{ST2.map(field)}</div>
+          <table style={{ marginTop: 8, fontSize: 13, fontFamily: "ui-monospace, monospace" }}>
+            <tbody>
+              <tr><td>Stigning</td><td>{(Math.round(c2.R * 10) / 10).toString().replace(".", ",")} mm</td><td>{c2.R <= 190 && c2.R >= 120 ? "✓" : "⚠ 120–190"}</td></tr>
+              <tr><td>Raka steg</td><td>{c2.straight} × {Math.round(sec.G2)}</td><td>{sec.G2 >= 230 ? "✓" : "⚠ ≥ 230"}</td></tr>
+              <tr><td>2·stigning + stegdjup</td><td>{Math.round(c2.twoRG)} mm</td><td>{c2.twoRG >= 570 && c2.twoRG <= 660 ? "✓ (570–660)" : "⚠"}</td></tr>
+              <tr><td>Lutning</td><td>{(Math.round(c2.angle * 10) / 10).toString().replace(".", ",")}°</td><td>{c2.angle <= 38 ? "✓" : "⚠ brant"}</td></tr>
+              <tr><td>Lopp</td><td>{Math.round(c2.L)} mm</td><td></td></tr>
+              <tr><td>Fot / topp (x)</td><td>{Math.round(c2.foot)} / {Math.round(c2.top)}</td><td>{c2.foot <= sec.xE ? "" : "⚠ fot bortom entréns kant"}</td></tr>
+            </tbody>
+          </table>
         </div>
         <div className="card" style={{ padding: 12 }}>
           <h3 style={{ margin: "0 0 8px" }}>Höjd</h3>

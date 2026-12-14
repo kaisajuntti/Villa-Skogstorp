@@ -11,6 +11,9 @@ export const SECTION_DEFAULTS = {
   H2: 3198,     // plan 1-golv → plan 2-golv
   t: 298,       // bjälklagets tjocklek
   kt: 150,      // källarplattans tjocklek
+  n2: 17,       // plan 2-trappan: antal stigningar (plan 1-golv → plan 2-golv)
+  G2: 245,      // stegdjup, raka steg
+  land2: 900,   // avsats överst (sista trampan, ett steg under plan 2-golvet)
 };
 const n = (v, d) => { const x = parseFloat(String(v ?? "").replace(",", ".").replace(/\s/g, "")); return Number.isFinite(x) ? x : d; };
 export function normSection(s = {}) {
@@ -19,8 +22,19 @@ export function normSection(s = {}) {
   o.holeA = n(s.holeA, o.xTB + 3000);   // hålets kant inne i trapphallen
   o.holeB = n(s.holeB, o.xTB - 1800);   // hålets kant inne i tillbyggnaden
   o.wLo = n(s.wLo, 0);                  // väggöppningens underkant (höjd över källargolv)
-  o.wHi = n(s.wHi, o.H1 + 2100);        // väggöppningens överkant (höjd över källargolv)
+  o.wHi = n(s.wHi, o.H1 + 2100);
+  o.top2 = n(s.top2, o.xTB);            // plan 2-trappans topp (översta stigningen), plan-x; standard = gränsen mot tillbyggnaden        // väggöppningens överkant (höjd över källargolv)
   return o;
+}
+
+// Plan 2-trappan: foten i entrén, stiger mot tillbyggnaden, avsats överst ett steg under övre golvet.
+export function stair2Calc(sec) {
+  const n2 = Math.max(2, Math.round(sec.n2)), R = sec.H2 / n2, land = sec.land2 > 0 ? sec.land2 : 0;
+  const depths = [];
+  for (let k = 1; k <= n2 - 1; k++) depths.push(land && k === n2 - 1 ? land : sec.G2);
+  const D = [0]; for (const d of depths) D.push(D[D.length - 1] + d);
+  const L = D[n2 - 1], foot = sec.top2 + L;
+  return { n2, R, depths, D, L, foot, top: sec.top2, twoRG: 2 * R + sec.G2, angle: Math.atan2(R, sec.G2) * 180 / Math.PI, straight: n2 - 1 - (land ? 1 : 0) };
 }
 
 export function sectionSvg(sec, mirror = true) {
@@ -86,6 +100,24 @@ export function sectionSvg(sec, mirror = true) {
   };
   dimV(xW - 250, 0, P1, H1);
   dimV(xW - 250, P1, P2, H2);
+  // plan 2-trappan
+  {
+    const c = stair2Calc(sec), xs = (k) => c.foot - c.D[k - 1]; // x för stigning k
+    const pts = [[c.foot, P1]];
+    for (let k = 1; k <= c.n2; k++) { pts.push([xs(k), P1 + k * c.R]); if (k < c.n2) pts.push([xs(k + 1), P1 + k * c.R]); }
+    pts.push([xs(c.n2), P1]);
+    g.push(`<polygon points="${pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}" fill="#E4EAED" stroke="#2f7d4f" stroke-width="14" stroke-linejoin="round"/>`);
+    const dimH = (xa, xb, y, label, color = "#33312E") => {
+      line(xa, y, xb, y, `stroke="${color}" stroke-width="8"`); line(xa, y - 50, xa, y + 50, `stroke="${color}" stroke-width="8"`); line(xb, y - 50, xb, y + 50, `stroke="${color}" stroke-width="8"`);
+      text((xa + xb) / 2, y + 90, label, { s: 140, b: 1, c: color });
+    };
+    dimH(c.top, c.foot, P2 + 520, `plan 2-trappa: lopp ${Math.round(c.L)}`, "#2f7d4f");
+    line(c.top, P2 + 520, c.top, P2, `stroke="#2f7d4f" stroke-width="5" stroke-dasharray="20 15"`); line(c.foot, P2 + 520, c.foot, P1 + c.R, `stroke="#2f7d4f" stroke-width="5" stroke-dasharray="20 15"`);
+    text(c.foot, P2 + 880, `fot x ${Math.round(c.foot)}`, { b: 1, s: 150, c: "#2f7d4f" });
+    text(c.top, P2 + 880, `topp x ${Math.round(c.top)}`, { b: 1, s: 150, c: "#2f7d4f" });
+    // avsats
+    if (sec.land2 > 0) dimH(c.top, c.top + sec.land2, P2 - 330, `avsats ${Math.round(sec.land2)}`, "#2f7d4f");
+  }
   // boundaries: big vertical lines + big x labels at bottom
   const bnd = [[xW, "tillbyggnad väst"], [xTB, "tillbyggnad | trapphall"], [xTE, "trapphall | entré"], [xE, "entré öst"]];
   bnd.forEach(([x, label], i) => {

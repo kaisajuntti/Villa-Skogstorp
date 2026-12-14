@@ -283,6 +283,7 @@ export function sectionSvg(sec, mirror = true, meta = {}) {
   KV("2·stigning + stegdjup", `${nf(c2.twoRG)} (570–660)`);
   KV("Fot / topp (x)", `${nf(c2.foot)} / ${nf(c2.top)}`);
   KV("Fot in i entrén (från x " + nf(xTE) + ")", nf(c2.foot - xTE));
+  if (c2.top < sec.xTB - 1) { KV("Topp väster om väggens östra yta (x " + nf(sec.xTB) + ")", nf(sec.xTB - c2.top), { c: "#c0392b" }); KV("   avsats in i bjälklaget (på den sträckan)", nf(Math.max(0, sec.t - c2.R)), { c: "#c0392b" }); }
   H("KÄLLARTRAPPAN (källare → plan 1)", "#5A7A8C");
   KV("Höjd källargolv → plan 1", nf(H1));
   KV("Antal stigningar", `${c1.n1} st`);

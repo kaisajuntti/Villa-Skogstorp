@@ -59,6 +59,7 @@ export default function Stairs() {
   if (c1.x1 > c1.xAuto + 1) warn.push(`Källartrappans topp (x ${Math.round(c1.x1)}) ligger ${Math.round(c1.x1 - c1.xAuto)} mm för långt åt öster: mindre än ${sec.head} mm fri höjd under plan 2-trappan. Högst x ${Math.round(c1.xAuto)}.`);
   if (hHi < c1.x1 - 1 || hLo > c1.holeLo + 1) warn.push(`Hålet i plan 1-golvet (x ${Math.round(hLo)}–${Math.round(hHi)}) räcker inte: källartrappan behöver x ${Math.round(c1.holeLo)}–${Math.round(c1.x1)} (${Math.round(c1.x1 - c1.holeLo)} långt).`);
   if (c1.foot < sec.xW + sec.wW) warn.push(`Källartrappans fot (x ${Math.round(c1.foot)}) ligger utanför tillbyggnadens insida (x ${Math.round(sec.xW + sec.wW)}).`);
+  if (c2.top < sec.xTB - 1 && sec.t > c2.R) warn.push(`Plan 2-trappans topp (x ${Math.round(c2.top)}) ligger ${Math.round(sec.xTB - c2.top)} mm väster om väggens östra yta (x ${Math.round(sec.xTB)}): avsatsens överyta ligger ${Math.round(sec.t - c2.R)} mm in i plan 2-bjälklaget (${Math.round(sec.t)} tjockt) på den sträckan. Kräver att golvöppningen/bärlinjen vid väggen flyttas väster om trappans topp – konstruktörens fråga.`);
   const savePdf = async () => {
     const { newDoc, svgToJpeg } = await import("../planner/pdf.js");
     const svg = sectionSvg(sec, mirror, { date: new Date().toISOString().slice(0, 10) });

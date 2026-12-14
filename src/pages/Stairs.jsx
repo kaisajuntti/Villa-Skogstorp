@@ -82,7 +82,7 @@ export default function Stairs() {
         <button onClick={() => setZoom(1)}>Hela</button>
         <span className="sub" style={{ margin: 0, alignSelf: "center" }}>Zoom {r(zoom * 100)} % – dra/rulla för att flytta</span>
       </div>
-      <div style={{ overflow: "auto", WebkitOverflowScrolling: "touch", maxHeight: "75vh", border: "1px solid #ddd" }}>
+      <div style={{ overflow: "auto", WebkitOverflowScrolling: "touch", border: "1px solid #ddd" }}>
         <div style={{ width: zoom * 100 + "%", minWidth: zoom * 100 + "%" }} dangerouslySetInnerHTML={{ __html: svg }} />
       </div>
       <div style={{ display: "flex", gap: 24, flexWrap: "wrap", marginTop: 12 }}>

@@ -24,7 +24,8 @@ const ST1 = [
   ["w1", "Varav lutande steg (överst)", "st"],
   ["G1", "Stegdjup, raka steg", "mm"],
   ["wd1", "Stegdjup, lutande steg (gånglinje)", "mm"],
-  ["head", "Fri höjd över trappan", "mm"],
+  ["head", "Fri höjd under plan 2-trappans undersida (vid kanten)", "mm"],
+  ["head1", "Fri höjd mot plan 1-golvet där källartrappan går ned", "mm"],
   ["st", "Plan 2-trappans undersida under nosningen", "mm"],
   ["top1", "Källartrappans topp (tomt = tidigast möjliga)", "mm (x)"],
 ];
@@ -55,7 +56,7 @@ export default function Stairs() {
   const warn = [];
   if (c1.x1 > c1.xAuto + 1) warn.push(`Källartrappans topp (x ${Math.round(c1.x1)}) ligger ${Math.round(c1.x1 - c1.xAuto)} mm för långt åt öster: mindre än ${sec.head} mm fri höjd under plan 2-trappan. Högst x ${Math.round(c1.xAuto)}.`);
   if (hHi < c1.x1 - 1 || hLo > c1.holeLo + 1) warn.push(`Hålet i plan 1-golvet (x ${Math.round(hLo)}–${Math.round(hHi)}) räcker inte: källartrappan behöver x ${Math.round(c1.holeLo)}–${Math.round(c1.x1)} (${Math.round(c1.x1 - c1.holeLo)} långt).`);
-  { const need = c1.nosingAt(sec.xTB) + sec.head; if (sec.wHi < need) warn.push(`Väggöppningen når bara ${Math.round(sec.wHi)} över källargolv, men källartrappan behöver minst ${Math.round(need)} vid väggens östra yta (x ${Math.round(sec.xTB)}).`); }
+  { const need = c1.nosingAt(sec.xTB) + sec.head1; if (sec.wHi < need) warn.push(`Väggöppningen når bara ${Math.round(sec.wHi)} över källargolv, men källartrappan behöver minst ${Math.round(need)} vid väggens östra yta (x ${Math.round(sec.xTB)}).`); }
   if (c1.foot < sec.xW + sec.wW) warn.push(`Källartrappans fot (x ${Math.round(c1.foot)}) ligger utanför tillbyggnadens insida (x ${Math.round(sec.xW + sec.wW)}).`);
   const setSec = (k, v) => update({ sec: { ...raw, [k]: v } });
   const field = ([k, label, unit]) => (

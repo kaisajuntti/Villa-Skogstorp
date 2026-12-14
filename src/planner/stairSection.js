@@ -14,11 +14,18 @@ export const SECTION_DEFAULTS = {
 };
 const n = (v, d) => { const x = parseFloat(String(v ?? "").replace(",", ".").replace(/\s/g, "")); return Number.isFinite(x) ? x : d; };
 export function normSection(s = {}) {
-  const o = {}; for (const k in SECTION_DEFAULTS) o[k] = n(s[k], SECTION_DEFAULTS[k]); return o;
+  const o = {}; for (const k in SECTION_DEFAULTS) o[k] = n(s[k], SECTION_DEFAULTS[k]);
+  // Hål i plan 1-golvet och öppning i väggen tillbyggnad | trapphall – standardvärden relativt gränsen xTB (ägarens utkast, ritat för hand)
+  o.holeA = n(s.holeA, o.xTB + 3000);   // hålets kant inne i trapphallen
+  o.holeB = n(s.holeB, o.xTB - 1800);   // hålets kant inne i tillbyggnaden
+  o.wLo = n(s.wLo, 0);                  // väggöppningens underkant (höjd över källargolv)
+  o.wHi = n(s.wHi, o.H1 + 2100);        // väggöppningens överkant (höjd över källargolv)
+  return o;
 }
 
 export function sectionSvg(sec, mirror = true) {
-  const { xW, xTB, xTE, xE, H1, H2, t, kt, wW, wTB } = sec;
+  const { xW, xTB, xTE, xE, H1, H2, t, kt, wW, wTB, holeA, holeB, wLo, wHi } = sec;
+  const hLo = Math.min(holeA, holeB), hHi = Math.max(holeA, holeB);
   const left = xW - 900, right = xE + 2500;
   const P1 = H1, P2 = H1 + H2;
   const top = P2 + 1700, bot = -kt - 1000;
@@ -44,7 +51,11 @@ export function sectionSvg(sec, mirror = true) {
   // tillbyggnadens väggar (väst + mot trapphallen) som band, med invändigt mått
   const wallBand = `fill="#8c887f" fill-opacity="0.55" stroke="#33312E" stroke-width="6"`;
   rect(xW, xW + wW, bot + 300, top - 800, wallBand);
-  rect(xTB - wTB, xTB, bot + 300, top - 800, wallBand);
+  // väggen mot trapphallen, med öppning wLo–wHi (borttagen vägg)
+  if (wLo > bot + 300) rect(xTB - wTB, xTB, bot + 300, wLo, wallBand);
+  rect(xTB - wTB, xTB, wHi, top - 800, wallBand);
+  rect(xTB - wTB, xTB, wLo, wHi, `fill="none" stroke="#c0392b" stroke-width="12" stroke-dasharray="40 25"`);
+  text(xTB - wTB / 2, wHi + 110, `vägg bort ${Math.round(wLo)}–${Math.round(wHi)}`, { s: 120, c: "#c0392b" });
   {
     const a = xW + wW, b = xTB - wTB, y = bot + 640;
     line(a, y, b, y, `stroke="#33312E" stroke-width="8"`); line(a, y - 60, a, y + 60, `stroke="#33312E" stroke-width="8"`); line(b, y - 60, b, y + 60, `stroke="#33312E" stroke-width="8"`);
@@ -53,7 +64,10 @@ export function sectionSvg(sec, mirror = true) {
   // floors
   const floor = (lv, a, b, thick) => rect(a, b, lv - thick, lv, slab);
   floor(0, xW, xE, kt);                       // källarplatta: helt
-  floor(P1, xW, xE, t);                       // plan 1: helt
+  floor(P1, xW, hLo, t);                      // plan 1: golv, utom hålet
+  floor(P1, hHi, xE, t);
+  rect(hLo, hHi, P1 - t, P1, `fill="none" stroke="#c0392b" stroke-width="12" stroke-dasharray="40 25"`);
+  text((hLo + hHi) / 2, P1 + 110, `hål i plan 1-golv x ${Math.round(hLo)}–${Math.round(hHi)} (${Math.round(hHi - hLo)} långt)`, { s: 140, b: 1, c: "#c0392b" });
   floor(P2, xW, xTB, t);                      // plan 2: över tillbyggnaden
   floor(P2, xTE, xE, t);                      // plan 2: över entrén
   // (inget golv plan 2 över trapphallen: öppet upp mot taket)

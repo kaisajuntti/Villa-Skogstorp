@@ -97,7 +97,7 @@ export function sectionSvg(sec, mirror = true, meta = {}) {
   const hLo = Math.min(holeA, holeB), hHi = Math.max(holeA, holeB);
   const left = xW - 900, right = xE + 2500;
   const P1 = H1, P2 = H1 + H2;
-  const top = P2 + 2300, bot = -kt - 2500;
+  const top = P2 + 2300, bot = -kt - 2950;
   const W = right - left, PW = 6200, px0 = right + 400;
   const X = (x) => (mirror ? left + right - x : x); // mirrored x for geometry
   const Y = (y) => top - y;
@@ -210,6 +210,19 @@ export function sectionSvg(sec, mirror = true, meta = {}) {
     ext(c1.foot, r1, 0, "#5A7A8C"); ext(c1.x1, r1, P1, "#5A7A8C");
     dimH(hLo, hHi, r2, `① HÅL I PLAN 1-GOLV: ${nf(hHi - hLo)} (x ${nf(hLo)}–${nf(hHi)})`, "#c0392b", { below: true });
     ext(hLo, r2, P1 - t, "#c0392b"); ext(hHi, r2, P1 - t, "#c0392b");
+    // källartrappans fot mot källarens golvyta (tillbyggnadens insida)
+    {
+      const face = xTB - wTB, d = face - c1.foot, r4 = -kt - 1840, col = d >= 0 ? "#5A7A8C" : "#c0392b";
+      if (d >= 0) dimH(c1.foot, face, r4, `KÄLLARTRAPPA IN I KÄLLARENS GOLVYTA: ${nf(d)} (från väggytan x ${nf(face)} till foten x ${nf(c1.foot)})`, col, { below: true });
+      else dimH(face, c1.foot, r4, `KÄLLARTRAPPANS FOT: ${nf(-d)} innanför väggytan x ${nf(face)} (ingen golvyta i källarrummet)`, col, { below: true });
+      ext(c1.foot, r4, 0, col); ext(face, r4, 0, col);
+    }
+    // plan 2-trappans fot in i entréhallen (från gränsen trapphall | entré)
+    {
+      const d = c2.foot - xTE, yy = P1 - t - 420;
+      dimH(xTE, c2.foot, yy, `PLAN 2-TRAPPA IN I ENTRÉN: ${nf(d)}`, "#2f7d4f", { below: true });
+      ext(xTE, yy, P1 - t, "#2f7d4f"); ext(c2.foot, yy, P1, "#2f7d4f");
+    }
     const a = xW + wW, b = xTB - wTB;
     dimH(a, b, r3, `invändigt ${nf(b - a)}`, INK, { below: true });
     ext(a, r3, 0, "#999"); ext(b, r3, 0, "#999");
@@ -240,6 +253,7 @@ export function sectionSvg(sec, mirror = true, meta = {}) {
   KV("Lutning", `${df(c2.angle)}°`);
   KV("2·stigning + stegdjup", `${nf(c2.twoRG)} (570–660)`);
   KV("Fot / topp (x)", `${nf(c2.foot)} / ${nf(c2.top)}`);
+  KV("Fot in i entrén (från x " + nf(xTE) + ")", nf(c2.foot - xTE));
   H("KÄLLARTRAPPAN (källare → plan 1)", "#5A7A8C");
   KV("Höjd källargolv → plan 1", nf(H1));
   KV("Antal stigningar", `${c1.n1} st`);
@@ -250,6 +264,7 @@ export function sectionSvg(sec, mirror = true, meta = {}) {
   KV("Lutning, raka delen", `${df(c1.angle)}°`);
   KV("2·stigning + stegdjup", `${nf(c1.twoRG)} (570–660)`);
   KV("Fot / topp (x)", `${nf(c1.foot)} / ${nf(c1.x1)}`);
+  { const d = (xTB - wTB) - c1.foot; KV(d >= 0 ? "Fot in i källarens golvyta" : "Fot innanför väggytan (x " + nf(xTB - wTB) + ")", nf(Math.abs(d))); }
   H("FRI HÖJD", "#7a2e8c");
   {
     const free1 = (P1 - t) - c1.lineAt(hLo), u = c1.under2At(c1.x1), free2 = Number.isFinite(u) ? u - P1 : NaN;

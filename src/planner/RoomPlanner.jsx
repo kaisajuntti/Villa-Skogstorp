@@ -767,7 +767,7 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
         const g = openGeom(o);
         if (!g) return o;
         const along = (p.x - g.A[0]) * g.along[0] + (p.y - g.A[1]) * g.along[1];
-        return { ...o, pos: clamp(snap(along - d.off), 0, g.L - o.len) };
+        return { ...o, pos: clamp(snapOn ? Math.round((along - d.off) / 10) * 10 : Math.round(along - d.off), 0, g.L - o.len) };
       }));
     } else if (d.kind === "cm") {
       setComments((a) => a.map((c) => c.id === d.id ? { ...c, x: snap(p.x - d.dx), y: snap(p.y - d.dy) } : c));
@@ -1864,6 +1864,20 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
                 const g = openGeom(o);
                 return { ...o, len: clamp(o.len + 50, 300, (g ? g.L : o.pos + o.len) - o.pos) };
               })}>+50</button>
+              {(() => {
+                const g = openGeom(selOp); if (!g) return null;
+                return [
+                  ["Bredd", selOp.len, (v) => ({ len: clamp(v, 100, g.L), pos: clamp(selOp.pos, 0, g.L - clamp(v, 100, g.L)) })],
+                  ["Från början", selOp.pos, (v) => ({ pos: clamp(v, 0, g.L - selOp.len) })],
+                  ["Till slutet", g.L - selOp.pos - selOp.len, (v) => ({ pos: clamp(g.L - selOp.len - v, 0, g.L - selOp.len) })],
+                ].map(([lbl, val, mk]) => (
+                  <label key={lbl + selOp.id + Math.round(val * 2)} style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 4 }}>{lbl}
+                    <input type="number" inputMode="decimal" step={1} defaultValue={Math.round(val * 10) / 10}
+                      onBlur={(e) => { const v = parseFloat(e.target.value.replace(",", ".")); if (!Number.isFinite(v) || Math.abs(v - val) < 0.05) return; updOp((o) => ({ ...o, ...mk(v) })); }}
+                      onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+                      style={{ width: 70, fontFamily: mono, fontSize: 13, padding: 5, border: `1.5px solid ${ink}`, borderRadius: 8 }} />
+                  </label>));
+              })()}
               <select value={selOp.kind} onChange={(e) => { const kind = e.target.value; updOp((o) => ({ ...o, kind })); }}
                 style={{ ...btn, padding: "7px 8px" }} title="Typ av öppning">
                 {Object.entries(OPEN_DEFS).map(([k, d]) => <option key={k} value={k}>{d.label}</option>)}

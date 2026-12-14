@@ -13,6 +13,12 @@ const XF = [
   ["wW", "Tillbyggnad – västvägg, tjocklek", "mm"],
   ["wTB", "Vägg mot trapphallen, tjocklek", "mm"],
 ];
+const HOLE = [
+  ["holeA", "Hål i plan 1-golvet – kant i trapphallen", "mm (x)"],
+  ["holeB", "Hål i plan 1-golvet – kant i tillbyggnaden", "mm (x)"],
+  ["wLo", "Väggöppning mot tillbyggnaden – underkant", "mm över källargolv"],
+  ["wHi", "Väggöppning mot tillbyggnaden – överkant", "mm över källargolv"],
+];
 const HF = [
   ["H1", "Källargolv → plan 1-golv", "mm"],
   ["H2", "Plan 1-golv → plan 2-golv", "mm"],
@@ -32,7 +38,7 @@ export default function Stairs() {
   const field = ([k, label, unit]) => (
     <label key={k} style={{ display: "contents" }}>
       <span style={{ fontSize: 13 }}>{label} ({unit})</span>
-      <input disabled={ro} inputMode="decimal" value={raw[k] ?? SECTION_DEFAULTS[k]} onChange={(e) => setSec(k, e.target.value)} style={{ width: 90 }} />
+      <input disabled={ro} inputMode="decimal" value={raw[k] ?? (SECTION_DEFAULTS[k] ?? Math.round(sec[k]))} onChange={(e) => setSec(k, e.target.value)} style={{ width: 90 }} />
     </label>
   );
   return (
@@ -53,6 +59,11 @@ export default function Stairs() {
           <h3 style={{ margin: "0 0 8px" }}>Sidled (x, som i planritningarna)</h3>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 100px", gap: 6, alignItems: "center" }}>{XF.map(field)}</div>
           <p className="sub" style={{ marginBottom: 0 }}>Från planritningen (plan 1): tillbyggnaden är väggarna a15n (mitt 2 566, 292 tjock) och a16 (mitt 6 455, 288 tjock) = 2 420–6 599 ute, 2 712–6 311 = 3 599 inne. Trapphallen 6 599–10 714 (4 115), entrén 10 714–13 355.</p>
+        </div>
+        <div className="card" style={{ padding: 12 }}>
+          <h3 style={{ margin: "0 0 8px" }}>Hål och väggöppning (röda streck)</h3>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 100px", gap: 6, alignItems: "center" }}>{HOLE.map(field)}</div>
+          <p className="sub" style={{ marginBottom: 0 }}>Hålet i plan 1-golvet går in i tillbyggnaden, och väggen mellan trapphall och tillbyggnad tas bort på den höjd trappan behöver. Startvärdena är grovt tagna från din handritade ring.</p>
         </div>
         <div className="card" style={{ padding: 12 }}>
           <h3 style={{ margin: "0 0 8px" }}>Höjd</h3>

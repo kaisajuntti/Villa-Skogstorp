@@ -3,6 +3,7 @@
 // objects show). Offsets between the floors' coordinate systems are saved (space:layers) and can be nudged.
 import { useEffect, useMemo, useState } from "react";
 import { useSpace } from "../state.js";
+import { canEdit } from "../config.js";
 import { storage, planKey } from "../storage.js";
 import { buildPlanSvg } from "../planner/planSvg.js";
 import RoomPlanner from "../planner/RoomPlanner.jsx";
@@ -52,7 +53,7 @@ export default function FloorLayers({ floorPlanId }) {
   const main = ui.main || floorPlanId || "u-p1-hela";
   const plans = usePlans(main);
   const off = { ...DEF_OFF, ...(space?.off || {}) };
-  const setOff = (id, v) => setSpace({ off: { ...(space?.off || {}), [id]: v } });
+  const setOff = (id, v) => canEdit() && setSpace({ off: { ...(space?.off || {}), [id]: v } });
   const st = (id) => ({ on: id !== main, op: 0.6, color: PLANS.find((p) => p[0] === id)[2], kinds: { walls: true, ops: true, stairs: true }, ...(ui.p?.[id] || {}) });
   const setSt = (id, patch) => setUi((u) => ({ ...u, p: { ...(u.p || {}), [id]: { ...st(id), ...patch } } }));
 

@@ -130,7 +130,7 @@ function downscaleImage(file, maxDim = 1600, quality = 0.72) {
   });
 }
 
-export default function RoomPlanner({ storageKey, title, focus = null, spaceId = null, ghosts = null /* SVG markup of other floors drawn under this plan (read-only) */ }) {
+export default function RoomPlanner({ storageKey, title, focus = null, spaceId = null, svgOpacity = 1, ghosts = null /* SVG markup of other floors drawn under this plan (read-only) */ }) {
   const readOnly = !canEdit();
   const [room, setRoom] = useState({ w: 3500, l: 6430 });
   const [openings, setOpenings] = useState([]); // {id, wall, pos, len, kind, flip}
@@ -1533,7 +1533,7 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
           )}
         </div>
         <svg ref={svgRef} viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`}
-          style={{ width: "100%", height: "100%", touchAction: "none", display: "block" }}
+          style={{ width: "100%", height: "100%", touchAction: "none", display: "block", ...(svgOpacity < 1 ? { opacity: svgOpacity } : {}) }}
           onPointerDownCapture={onDownCapture}
           onPointerDown={onCanvasDown} onPointerMove={onMove}
           onPointerUp={onUp} onPointerCancel={onUp}>

@@ -8,6 +8,7 @@ import { useSpace } from "../state.js";
 import { canEdit } from "../config.js";
 import { storage, planKey } from "../storage.js";
 import { buildPlanSvg } from "../planner/planSvg.js";
+import { wallWidthLabels } from "../planner/geom.js";
 import RoomPlanner from "../planner/RoomPlanner.jsx";
 
 const UI_KEY = "vs:v1:ui:layers";
@@ -16,7 +17,7 @@ const PLANS = [["u-k-hela", "Källare", "#2F6FB0"], ["u-p1-hela", "Plan 1", "#2E
 // tillbyggnad's outer walls are one plane through all floors (källare 375 mm wall, upper floors 288–292 mm → outsides step in).
 // Fitted on those inner faces: width 3600 / length 10720 both, shifts K→P1 (−116,−92,5), P1→P2 (−2213,−97).
 const DEF_OFF = { "u-k-hela": [2455, 2], "u-p1-hela": [2339, -90], "u-p2-hela": [126, -187] };
-const KINDS = [["walls", "Väggar"], ["ops", "Öppningar"], ["stairs", "Trappor"], ["items", "Objekt"], ["dims", "Mått"]];
+const KINDS = [["walls", "Väggar"], ["ops", "Öppningar"], ["stairs", "Trappor"], ["items", "Objekt"], ["dims", "Mått"], ["ww", "Väggbredd"]];
 const COLORS = ["#2F6FB0", "#2E8B57", "#C0392B", "#8E44AD", "#D68910", "#33312E"];
 const isStair = (it) => !!it.stair || /^trappa/.test(it.id || "");
 
@@ -48,10 +49,13 @@ function layerParts(plan, st, color, fid) {
     dims: kinds.dims ? plan.dims || [] : [], comments: [], areas: [], embedBg: false, inst: null });
   const vb = (svg.match(/viewBox="([^"]+)"/) || [])[1]?.split(/\s+/).map(Number) || [0, 0, 1, 1];
   const inner = svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
-  const body = inner.replace(/#33312E/gi, color).replace(/#5A7A8C/gi, color).replace(/#E4EAED/gi, "none").replace(/#FAF8F3/gi, "none");
-  if (st.outline === false) return { body, vb };
+  let body = inner.replace(/#33312E/gi, color).replace(/#5A7A8C/gi, color).replace(/#E4EAED/gi, "none").replace(/#FAF8F3/gi, "none");
+  // wall widths (mm) as text in the plan's colour – added after the outline filter so thin text strokes survive
+  const ww = kinds.ww && kinds.walls ? wallWidthLabels(plan.walls || [], kinds.ops ? plan.openings || [] : []).map((l) =>
+    `<text x="${l.x}" y="${l.y}" transform="rotate(${l.ang} ${l.x} ${l.y})" text-anchor="middle" dominant-baseline="central" font-family="ui-monospace,Menlo,monospace" font-size="${l.size}" fill="${color}">${l.text}</text>`).join("") : "";
+  if (st.outline === false) return { body: body + ww, vb };
   // outline only: the shape minus itself eroded 12 mm (thin lines survive as they are)
-  return { body: `<filter id="${fid}"><feMorphology in="SourceAlpha" operator="erode" radius="12" result="e"/><feComposite in="SourceGraphic" in2="e" operator="out"/></filter><g filter="url(#${fid})">${body}</g>`, vb };
+  return { body: `<filter id="${fid}"><feMorphology in="SourceAlpha" operator="erode" radius="12" result="e"/><feComposite in="SourceGraphic" in2="e" operator="out"/></filter><g filter="url(#${fid})">${body}</g>${ww}`, vb };
 }
 
 // Read-only pan/zoom viewer (drag = pan, wheel / pinch = zoom).

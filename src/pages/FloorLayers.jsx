@@ -10,8 +10,10 @@ import RoomPlanner from "../planner/RoomPlanner.jsx";
 
 const UI_KEY = "vs:v1:ui:layers";
 const PLANS = [["u-k-hela", "Källare", "#2F6FB0"], ["u-p1-hela", "Plan 1", "#2E8B57"], ["u-p2-hela", "Plan 2", "#C0392B"]];
-// plan-x/y of the same spot in the sectional drawing: plan 1 = owner x + 2249, källare + 2455, plan 2 = plan 1 − 2212 (y −98)
-const DEF_OFF = { "u-k-hela": [2455, 2], "u-p1-hela": [2249, 0], "u-p2-hela": [37, -98] };
+// Start offsets (plan mm → common frame, common = plan − off). Rule from the K drawings (owner 2026-12-16): the INSIDE faces of the
+// tillbyggnad's outer walls are one plane through all floors (källare 375 mm wall, upper floors 288–292 mm → outsides step in).
+// Fitted on those inner faces: width 3600 / length 10720 both, shifts K→P1 (−116,−92,5), P1→P2 (−2213,−97).
+const DEF_OFF = { "u-k-hela": [2455, 2], "u-p1-hela": [2339, -90], "u-p2-hela": [126, -187] };
 const KINDS = [["walls", "Väggar"], ["ops", "Öppningar"], ["stairs", "Trappor"], ["items", "Objekt"], ["dims", "Mått"]];
 const COLORS = ["#2F6FB0", "#2E8B57", "#C0392B", "#8E44AD", "#D68910", "#33312E"];
 const isStair = (it) => !!it.stair || /^trappa/.test(it.id || "");

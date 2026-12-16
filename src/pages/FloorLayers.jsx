@@ -1,7 +1,9 @@
-// Lager: the three floor plans on top of each other. One plan is the editable "huvudplan" (the full planner),
-// the others are drawn under it as thin coloured lines (per plan: on/off, strength, colour, and which kinds of
-// objects show). Offsets between the floors' coordinate systems are saved (space:layers) and can be nudged.
-import { useEffect, useMemo, useState } from "react";
+// Lager: the three floor plans on top of each other, two modes:
+//  Jämför  – read-only, all three as coloured outlines (per plan: on/off, strength, colour, object kinds); the "huvudplan" is
+//            just drawn last/strongest by default. Pan + zoom.
+//  Redigera – the huvudplan is the full planner (as everywhere else), the other two are drawn under it.
+// Offsets between the floors' coordinate systems are saved (space:layers) and can be nudged.
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSpace } from "../state.js";
 import { canEdit } from "../config.js";
 import { storage, planKey } from "../storage.js";
@@ -37,18 +39,69 @@ function usePlans(reloadKey) {
   return plans;
 }
 
-// Plan → line-drawing markup in one colour (no fills), only the chosen object kinds.
-function ghostMarkup(plan, st, color, fid) {
-  if (!plan?.room) return "";
+// Plan → line-drawing markup in one colour (no fills), only the chosen object kinds. Returns { body, vb:[x,y,w,h] } (plan mm).
+function layerParts(plan, st, color, fid) {
+  if (!plan?.room) return null;
   const kinds = st.kinds || { walls: true, ops: true, stairs: true };
   const items = (plan.items || []).filter((it) => (isStair(it) ? kinds.stairs : kinds.items));
   const svg = buildPlanSvg({ ...plan, items, walls: kinds.walls ? plan.walls || [] : [], openings: kinds.walls && kinds.ops ? plan.openings || [] : [],
     dims: kinds.dims ? plan.dims || [] : [], comments: [], areas: [], embedBg: false, inst: null });
+  const vb = (svg.match(/viewBox="([^"]+)"/) || [])[1]?.split(/\s+/).map(Number) || [0, 0, 1, 1];
   const inner = svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
   const body = inner.replace(/#33312E/gi, color).replace(/#5A7A8C/gi, color).replace(/#E4EAED/gi, "none").replace(/#FAF8F3/gi, "none");
-  if (st.outline === false) return body;
+  if (st.outline === false) return { body, vb };
   // outline only: the shape minus itself eroded 12 mm (thin lines survive as they are)
-  return `<filter id="${fid}"><feMorphology in="SourceAlpha" operator="erode" radius="12" result="e"/><feComposite in="SourceGraphic" in2="e" operator="out"/></filter><g filter="url(#${fid})">${body}</g>`;
+  return { body: `<filter id="${fid}"><feMorphology in="SourceAlpha" operator="erode" radius="12" result="e"/><feComposite in="SourceGraphic" in2="e" operator="out"/></filter><g filter="url(#${fid})">${body}</g>`, vb };
+}
+
+// Read-only pan/zoom viewer (drag = pan, wheel / pinch = zoom).
+function PanZoom({ markup, bounds }) {
+  const ref = useRef(null), ptr = useRef(new Map()), last = useRef(null);
+  const [v, setV] = useState(null);
+  const vb = v || bounds;
+  const map = () => {
+    const r = ref.current.getBoundingClientRect(), s = Math.min(r.width / vb.w, r.height / vb.h);
+    return { r, s, ox: (r.width - vb.w * s) / 2, oy: (r.height - vb.h * s) / 2 };
+  };
+  const zoomAt = (cx, cy, k) => {
+    const { r, s, ox, oy } = map();
+    const px = vb.x + (cx - r.left - ox) / s, py = vb.y + (cy - r.top - oy) / s;
+    setV({ x: px - (px - vb.x) * k, y: py - (py - vb.y) * k, w: vb.w * k, h: vb.h * k });
+  };
+  const down = (e) => { ref.current.setPointerCapture(e.pointerId); ptr.current.set(e.pointerId, [e.clientX, e.clientY]); last.current = null; };
+  const move = (e) => {
+    if (!ptr.current.has(e.pointerId)) return;
+    const prev = ptr.current.get(e.pointerId); ptr.current.set(e.pointerId, [e.clientX, e.clientY]);
+    const pts = [...ptr.current.values()];
+    if (pts.length === 1) {
+      const { s } = map();
+      setV({ ...vb, x: vb.x - (e.clientX - prev[0]) / s, y: vb.y - (e.clientY - prev[1]) / s });
+    } else if (pts.length === 2) {
+      const d = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]);
+      if (last.current) zoomAt((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2, last.current / d);
+      last.current = d;
+    }
+  };
+  const up = (e) => { ptr.current.delete(e.pointerId); last.current = null; };
+  useEffect(() => {
+    const el = ref.current; if (!el) return undefined;
+    const onWheel = (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY > 0 ? 1.15 : 1 / 1.15); };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  });
+  return (
+    <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
+      <div style={{ position: "absolute", right: 10, top: 10, display: "flex", flexDirection: "column", gap: 6, zIndex: 2 }}>
+        {[["+", 1 / 1.4], ["−", 1.4]].map(([l, k]) => <button key={l} style={{ background: "#fff", border: "1.5px solid #33312E", borderRadius: 8, width: 40, height: 40, fontSize: 18 }}
+          onClick={() => { const r = ref.current.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, k); }}>{l}</button>)}
+        <button style={{ background: "#fff", border: "1.5px solid #33312E", borderRadius: 8, width: 40, height: 40, fontSize: 14 }} onClick={() => setV(null)}>⤢</button>
+      </div>
+      <svg ref={ref} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} style={{ width: "100%", height: "100%", display: "block", touchAction: "none", background: "#FAF8F3" }}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        <g dangerouslySetInnerHTML={{ __html: markup }} />
+      </svg>
+    </div>
+  );
 }
 
 // Walls of a plan as axis-aligned faces in main coordinates: [coord, lo, hi]
@@ -84,18 +137,32 @@ export default function FloorLayers({ floorPlanId }) {
   const [autoMsg, setAutoMsg] = useState({});
   const setUi = (fn) => setUiState((u) => { const n = fn(u); try { localStorage.setItem(UI_KEY, JSON.stringify(n)); } catch { /* ignore */ } return n; });
   const main = ui.main || floorPlanId || "u-p1-hela";
+  const mode = ui.mode || "compare";
   const plans = usePlans(main);
   const off = { ...DEF_OFF, ...(space?.off || {}) };
   const setOff = (id, v) => canEdit() && setSpace({ off: { ...(space?.off || {}), [id]: v } });
-  const st = (id) => ({ on: id !== main, op: 0.6, color: PLANS.find((p) => p[0] === id)[2], kinds: { walls: true, ops: true, stairs: true }, ...(ui.p?.[id] || {}) });
+  const st = (id) => ({ on: true, op: id === main ? 1 : 0.6, color: PLANS.find((p) => p[0] === id)[2], kinds: { walls: true, ops: true, stairs: true }, ...(ui.p?.[id] || {}) });
   const setSt = (id, patch) => setUi((u) => ({ ...u, p: { ...(u.p || {}), [id]: { ...st(id), ...patch } } }));
 
-  const ghosts = useMemo(() => PLANS.filter(([id]) => id !== main).map(([id]) => {
-    const s = st(id);
-    if (!s.on || !plans[id]) return "";
-    const dx = off[id][0] * -1 + off[main][0], dy = off[id][1] * -1 + off[main][1];
-    return `<g opacity="${s.op}" transform="translate(${dx} ${dy})">${ghostMarkup(plans[id], s, s.color, "vsgo-" + id)}</g>`;
-  }).join(""), [plans, main, ui, space]); // eslint-disable-line react-hooks/exhaustive-deps
+  // edit mode: the other plans as markup under the planner (translated into the main plan's coordinates)
+  const ghosts = useMemo(() => (mode !== "edit" ? "" : PLANS.filter(([id]) => id !== main).map(([id]) => {
+    const s = st(id), parts = s.on && plans[id] ? layerParts(plans[id], s, s.color, "vsgo-" + id) : null;
+    if (!parts) return "";
+    return `<g opacity="${s.op}" transform="translate(${off[main][0] - off[id][0]} ${off[main][1] - off[id][1]})">${parts.body}</g>`;
+  }).join("")), [plans, main, mode, ui, space]); // eslint-disable-line react-hooks/exhaustive-deps
+  // compare mode: all three in the common frame (common = plan − off), the main plan last (on top)
+  const cmp = useMemo(() => {
+    if (mode !== "compare") return null;
+    let md = "", x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const [id] of [...PLANS.filter(([i]) => i !== main), PLANS.find(([i]) => i === main)]) {
+      const s = st(id), parts = s.on && plans[id] ? layerParts(plans[id], s, s.color, "vsgc-" + id) : null;
+      if (!parts) continue;
+      md += `<g opacity="${s.op}" transform="translate(${-off[id][0]} ${-off[id][1]})">${parts.body}</g>`;
+      const [x, y, w, h] = parts.vb;
+      x0 = Math.min(x0, x - off[id][0]); y0 = Math.min(y0, y - off[id][1]); x1 = Math.max(x1, x + w - off[id][0]); y1 = Math.max(y1, y + h - off[id][1]);
+    }
+    return md ? { markup: md, bounds: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } } : null;
+  }, [plans, main, mode, ui, space]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (space === null) return <p className="sub">Laddar …</p>;
   const auto = (id) => {
@@ -118,23 +185,27 @@ export default function FloorLayers({ floorPlanId }) {
     <div>
       <div className="card" style={{ margin: "0 0 8px", padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
         <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-          <b style={{ fontSize: 13 }}>Huvudplan (redigeras):</b>
+          <button className={"btn small" + (mode === "compare" ? " primary" : "")} onClick={() => setUi((u) => ({ ...u, mode: "compare" }))}>Jämför</button>
+          <button className={"btn small" + (mode === "edit" ? " primary" : "")} onClick={() => setUi((u) => ({ ...u, mode: "edit" }))}>✏️ Redigera</button>
+          <b style={{ fontSize: 13, marginLeft: 10 }}>Huvudplan{mode === "edit" ? " (redigeras)" : " (överst)"}:</b>
           {PLANS.map(([id, name]) => <button key={id} className={"btn small" + (id === main ? " primary" : "")} onClick={() => setUi((u) => ({ ...u, main: id }))}>{name}</button>)}
-          <label style={{ display: "flex", gap: 4, alignItems: "center", fontSize: 13, marginLeft: 8 }}>Styrka huvudplan
-            <input type="range" min="0.2" max="1" step="0.05" value={ui.mainOp ?? 1} onChange={(e) => setUi((u) => ({ ...u, mainOp: parseFloat(e.target.value) }))} /></label>
         </div>
-        {PLANS.filter(([id]) => id !== main).map(([id, name]) => {
-          const s = st(id);
+        {PLANS.map(([id, name]) => {
+          const s = st(id), isMain = id === main, full = mode === "compare" || !isMain;
           return (
             <div key={id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 13, borderTop: "1px solid #E7E1D6", paddingTop: 6 }}>
-              <label style={{ display: "flex", gap: 4, alignItems: "center", fontWeight: 600 }}><input type="checkbox" checked={s.on} onChange={(e) => setSt(id, { on: e.target.checked })} />{name}</label>
+              <label style={{ display: "flex", gap: 4, alignItems: "center", fontWeight: 600 }}>
+                {mode === "edit" && isMain ? null : <input type="checkbox" checked={s.on} onChange={(e) => setSt(id, { on: e.target.checked })} />}{name}{isMain ? " ★" : ""}</label>
               <label style={{ display: "flex", gap: 4, alignItems: "center" }}>Styrka
                 <input type="range" min="0.1" max="1" step="0.05" value={s.op} onChange={(e) => setSt(id, { op: parseFloat(e.target.value) })} /></label>
+              {full && <>
               <span style={{ display: "flex", gap: 3 }}>{COLORS.map((c) => <button key={c} onClick={() => setSt(id, { color: c })} aria-label={c}
                 style={{ width: 22, height: 22, borderRadius: 11, background: c, border: s.color === c ? "3px solid #33312E" : "1px solid #aaa", padding: 0 }} />)}</span>
               <label style={{ display: "flex", gap: 3, alignItems: "center" }}><input type="checkbox" checked={s.outline !== false} onChange={(e) => setSt(id, { outline: e.target.checked })} />Kontur</label>
               {KINDS.map(([k, l]) => <label key={k} style={{ display: "flex", gap: 3, alignItems: "center", opacity: k === "ops" && !s.kinds.walls ? 0.4 : 1 }}>
                 <input type="checkbox" checked={!!s.kinds[k]} onChange={(e) => setSt(id, { kinds: { ...s.kinds, [k]: e.target.checked } })} />{l}</label>)}
+              </>}
+              {!isMain && (
               <span style={{ display: "flex", gap: 4, alignItems: "center", marginLeft: "auto" }}>
                 <button className="btn small" onClick={() => auto(id)} title="Passa väggytorna mot huvudplanen">Auto-justera</button>
                 <span style={{ color: "#7A756E" }}>Förskjutning</span>
@@ -146,14 +217,18 @@ export default function FloorLayers({ floorPlanId }) {
                       onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
                     <button className="btn small" onClick={() => nudge(id, ax, 10)}>+</button>
                   </label>))}
-              </span>
+              </span>)}
               {autoMsg[id] && <div style={{ flexBasis: "100%", fontSize: 12, color: "#7A756E" }}>{autoMsg[id]}</div>}
             </div>);
         })}
-        <div style={{ fontSize: 12, color: "#7A756E" }}>Huvudplanen går att redigera som vanligt. Förskjutningen flyttar den andra våningens ritning (mm) så att väggar och trappor hamnar rätt mot varandra – och sparas.</div>
+        <div style={{ fontSize: 12, color: "#7A756E" }}>{mode === "compare"
+          ? "Jämför: alla tre ritas som konturer, huvudplanen överst. Dra för att panorera, nyp/rulla för att zooma. Välj ✏️ Redigera för att ändra huvudplanen."
+          : "Redigera: huvudplanen är den vanliga planern, de andra ritas under. Förskjutningen (mm) flyttar den andra våningens ritning och sparas."}</div>
       </div>
-      <div style={{ height: "calc(100vh - 330px)", minHeight: 520, display: "flex", flexDirection: "column", border: "1px solid #E7E1D6", borderRadius: 8, overflow: "hidden" }}>
-        <RoomPlanner key={main} storageKey={planKey(main)} title={PLANS.find((p) => p[0] === main)[1].toUpperCase() + " + LAGER"} ghosts={ghosts} svgOpacity={ui.mainOp ?? 1} />
+      <div style={{ height: "calc(100vh - 360px)", minHeight: 520, display: "flex", flexDirection: "column", border: "1px solid #E7E1D6", borderRadius: 8, overflow: "hidden" }}>
+        {mode === "edit"
+          ? <RoomPlanner key={main} storageKey={planKey(main)} title={PLANS.find((p) => p[0] === main)[1].toUpperCase() + " + LAGER"} ghosts={ghosts} svgOpacity={st(main).op} />
+          : cmp ? <PanZoom key={main} markup={cmp.markup} bounds={cmp.bounds} /> : <p className="sub" style={{ padding: 12 }}>Laddar planerna …</p>}
       </div>
     </div>
   );

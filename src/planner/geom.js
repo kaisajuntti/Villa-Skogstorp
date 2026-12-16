@@ -182,6 +182,38 @@ export function wallDragCentre(walls, w, rawC, tol = 40, grid = 50, free = false
   return Math.round(lo / grid) * grid + ax.t / 2;
 }
 
+
+// Dragging a wall's corner handle. A wall end whose segment is axis-aligned STAYS straight: only the coordinate along
+// the wall moves (it snaps to the faces/centre of the perpendicular walls it runs into, else the grid); the cross
+// coordinate is kept exactly. Other points snap each coordinate to nearby wall faces, else the grid. `free` = 1 mm.
+export function wallPtDrag(walls, w, idx, px, py, tol = 40, grid = 50, free = false) {
+  const pts = w.pts, last = pts.length - 1;
+  const xs = [], ys = []; // candidate lines: { c, a0, a1 } (c = coordinate, a0..a1 = span on the other axis)
+  for (const o of walls) {
+    if (o.id === w.id || !o.pts) continue;
+    const t = o.w ?? WALL;
+    for (let i = 0; i < o.pts.length - 1; i++) {
+      const A = o.pts[i], B = o.pts[i + 1];
+      const v = Math.abs(A[0] - B[0]) < 1, h = Math.abs(A[1] - B[1]) < 1;
+      if (v) { const c = (A[0] + B[0]) / 2, a0 = Math.min(A[1], B[1]) - t / 2, a1 = Math.max(A[1], B[1]) + t / 2; for (const k of [c - t / 2, c, c + t / 2]) xs.push({ c: k, a0, a1 }); }
+      if (h) { const c = (A[1] + B[1]) / 2, a0 = Math.min(A[0], B[0]) - t / 2, a1 = Math.max(A[0], B[0]) + t / 2; for (const k of [c - t / 2, c, c + t / 2]) ys.push({ c: k, a0, a1 }); }
+    }
+  }
+  const pick = (raw, cands, other) => {
+    if (free) return Math.round(raw);
+    let best = null;
+    for (const f of cands) { if (other != null && (other < f.a0 - 1 || other > f.a1 + 1)) continue; const d = Math.abs(f.c - raw); if (d <= tol && (!best || d < best.d)) best = { d, c: f.c }; }
+    return best ? best.c : Math.round(raw / grid) * grid;
+  };
+  // neighbour point of an end → is the end segment axis-aligned?
+  if (idx === 0 || idx === last) {
+    const nb = pts[idx === 0 ? 1 : last - 1], me = pts[idx];
+    if (Math.abs(nb[0] - me[0]) < 1) return [me[0], pick(py, ys, me[0])];   // vertical wall: keep x, move y
+    if (Math.abs(nb[1] - me[1]) < 1) return [pick(px, xs, me[1]), me[1]];   // horizontal wall: keep y, move x
+  }
+  return [pick(px, xs, py), pick(py, ys, px)];
+}
+
 // Magnet for dragging an object: snaps its edges flush to nearby wall faces and to other objects' edges
 // (within `tol` mm), so furniture ends up exactly against walls instead of on an absolute 50 mm grid.
 // Returns { x, y, hx, hy } – hx/hy tell whether that axis snapped to a feature.

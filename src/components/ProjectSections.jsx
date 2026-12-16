@@ -383,6 +383,9 @@ export function FloorsRoomsOptions({ opts, rooms }) {
       <label style={{ fontSize: 13, display: "block", marginBottom: 8 }}>
         <input type="checkbox" disabled={ro} checked={s.inspo !== false} onChange={(e) => opts.setSec("floors", { inspo: e.target.checked })} /> Ta med inspirationsbilder
       </label>
+      <label style={{ fontSize: 13, display: "block", marginBottom: 8 }}>
+        <input type="checkbox" disabled={ro} checked={s.wallw !== false} onChange={(e) => opts.setSec("floors", { wallw: e.target.checked })} /> Skriv väggbredd (mm) längs väggarna i planritningarna
+      </label>
       {floors.map((f) => (
         <div key={f.id} style={{ marginBottom: 8 }}>
           <label style={{ fontWeight: 600, fontSize: 14 }}>

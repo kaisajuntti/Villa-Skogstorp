@@ -1014,7 +1014,7 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
       const pa = pdfPlanArgs({ plan: focused ? "floor" : null, areas: focus }, { room, openings, items, walls, comments, dims, areas });
       const lays = LAYER_KEYS.filter((k) => isShown(k) && layerHasContent(k));
       if (lays.length) pa.svg.inst = { layers: lays.map((k) => ({ key: k, ...inst[k], pins: pinsBy[k] })) };
-      const svgString = buildPlanSvg(pa.svg);
+      const svgString = buildPlanSvg({ ...pa.svg, wallw: showWW });
       const roomId = spaceId || storageKey.replace(/^.*plan:/, "");
       const { loadRoomPdfData } = await import("../state.js");
       const { space, cover } = await loadRoomPdfData(roomId);

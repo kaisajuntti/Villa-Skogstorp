@@ -530,6 +530,9 @@ function renderBudget(W, P, n, title, budgets) {
   return true;
 }
 
+// väggbredd (mm) som text längs väggarna i planritningarna – val under Våningar & utrymmen (standard på: det är byggarens underlag)
+let WALLW = true;
+
 // ---- våningar & utrymmen ----
 async function floorOverview(fl, rooms) {
   // the live floor plan (walls, rooms with m², BOA/BIA) when the floor has one
@@ -537,7 +540,7 @@ async function floorOverview(fl, rooms) {
     const { plan } = await loadPlanForPrint(fl.plan);
     if (plan?.room) {
       try {
-        const r = await svgToJpeg(buildPlanSvg({ ...plan, comments: [], embedBg: false }), 2000);
+        const r = await svgToJpeg(buildPlanSvg({ ...plan, comments: [], embedBg: false, wallw: WALLW }), 2000);
         return { data: r.dataUrl, ratio: r.ratio };
       } catch { /* fall back to the architect's image */ }
     }
@@ -576,7 +579,7 @@ async function roomData(room) {
   // utrymmen on a floor plan print their crop of it
   const floor = room.plan && room.areas?.length ? (await loadPlanForPrint(room.plan)).plan : null;
   const pa = pdfPlanArgs(floor ? room : {}, floor || plan);
-  const svgString = buildPlanSvg(pa.svg);
+  const svgString = buildPlanSvg({ ...pa.svg, wallw: WALLW });
   return {
     roomName: short(room.name), svgString, comments: pa.comments, bgImg: pa.crop ? null : bgImg, bgT: pa.crop ? null : plan.bg || null,
     description: space.description || "", actions: space.actions || "",
@@ -790,7 +793,7 @@ async function renderInst(W, P, n, title, floorsRec, progress, layer) {
     const pins = layerPins(P.todos, layer, f.plan);
     let img = null;
     try {
-      const r = await svgToJpeg(buildPlanSvg({ ...f.p, dims: [], comments: [], embedBg: false, inst: { layers: [{ key: layer, ...layerOf(f.p, layer), pins }] } }), 2200);
+      const r = await svgToJpeg(buildPlanSvg({ ...f.p, dims: [], comments: [], embedBg: false, wallw: WALLW, inst: { layers: [{ key: layer, ...layerOf(f.p, layer), pins }] } }), 2200);
       img = { data: r.dataUrl, ratio: r.ratio };
     } catch { /* skip */ }
     W.newPage("p");
@@ -910,6 +913,7 @@ export const SECTION_TITLES = {
 
 export async function buildProjectPdf({ project, ids, filename, onProgress }) {
   const P = { ...project, pdf: project.pdf || {} };
+  WALLW = P.pdf.floors?.wallw !== false;
   const progress = (t) => onProgress?.(t);
   progress("Hämtar data …");
   const budgets = { budget: await getJson(spaceKey("budget")), budget2: await getJson(spaceKey("budget2")) };

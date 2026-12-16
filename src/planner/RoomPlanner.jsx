@@ -130,7 +130,7 @@ function downscaleImage(file, maxDim = 1600, quality = 0.72) {
   });
 }
 
-export default function RoomPlanner({ storageKey, title, focus = null, spaceId = null }) {
+export default function RoomPlanner({ storageKey, title, focus = null, spaceId = null, ghosts = null /* SVG markup of other floors drawn under this plan (read-only) */ }) {
   const readOnly = !canEdit();
   const [room, setRoom] = useState({ w: 3500, l: 6430 });
   const [openings, setOpenings] = useState([]); // {id, wall, pos, len, kind, flip}
@@ -1554,6 +1554,8 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
               <image href={bgImg.dataUrl} x={bgT.x} y={bgT.y} width={bgW} height={bgH} preserveAspectRatio="none" />
             </g>
           )}
+
+          {ghosts && <g style={{ pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: ghosts }} />}
 
           {/* corner blocks (room frame; off when the utrymme is drawn with freeform walls only) */}
           {room.frame !== false && [[-WALL, -WALL], [room.w, -WALL], [-WALL, room.l], [room.w, room.l]].map((c, i) => (

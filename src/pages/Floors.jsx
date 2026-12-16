@@ -14,6 +14,7 @@ import { areaGrid, areaSummary, regionAt, regionRects, kindTag, fmtM2 } from "..
 import { useFloorPlan, areaNames, areaRoomId } from "../floorRooms.js";
 import { LAYERS, LAYER_KEYS, layerOf, layerPins } from "../planner/inst.js";
 import VentTable from "../components/VentTable.jsx";
+import FloorLayers from "./FloorLayers.jsx";
 import InstTable, { InstLegend } from "../components/InstTable.jsx";
 
 const short = (name) => (name || "").replace(/^(K|P1|P2)\s*·\s*/, "");
@@ -164,6 +165,7 @@ export default function Floors({ floorId, rooms }) {
   if (!space) return <div className="page"><p className="sub">Laddar …</p></div>;
   if (!floor) return <div className="page"><h1>VÅNINGAR</h1><p className="sub">Inga våningsritningar inlagda än.</p></div>;
   const live = view === "live" && floor.plan;
+  const layers = view === "layers";
 
   return (
     <div className="page" style={{ maxWidth: 1100 }}>
@@ -174,10 +176,13 @@ export default function Floors({ floorId, rooms }) {
         ))}
         <span style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
           <button className={"btn small" + (view === "live" ? " primary" : "")} onClick={() => pickView("live")}>Planen</button>
-          <button className={"btn small" + (view !== "live" ? " primary" : "")} onClick={() => pickView("arch")}>Arkitektens ritning</button>
+          <button className={"btn small" + (view === "layers" ? " primary" : "")} onClick={() => pickView("layers")}>Lager</button>
+          <button className={"btn small" + (view === "arch" ? " primary" : "")} onClick={() => pickView("arch")}>Arkitektens ritning</button>
         </span>
       </div>
-      {live
+      {layers
+        ? <FloorLayers floorPlanId={floor.plan} />
+        : live
         ? <LivePlan key={floor.plan} planId={floor.plan} rooms={rooms} floor={floor} />
         : <ArchView floor={floor} floors={floors} rooms={rooms} source={space.source} />}
     </div>

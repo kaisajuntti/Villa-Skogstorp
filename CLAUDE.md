@@ -340,6 +340,7 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
   och PDF:en; knappar "Befintlig sten / trä" i ✏️ Väggar): naturstenssockel (a2, a3, a4, a8, a9, a10) och smalare träväggar till förrådet under
   verandan (a5, a7, a16, a17). Övriga väggar byggs nya (svarta) – K stämmer inte överallt, vissa stenväggar föll ut vid grävningen.
 - **Väggar: exakta mått (2026-12-14)** – dra en rak vägg (vågrät/lodrät): **ytorna** snappar (mot andra väggars ytor ≤ 40 mm, annars 50 mm-nät på ytan, inte på mittlinjen; av med "Fäst mot objekt" = 1 mm), rörelse < 25 mm ändrar inget. Markerad rak vägg har i ✏️ Väggar fält för **yta (x eller y)** och **Fritt mått** till närmaste parallella vägg på varje sida (skriv t.ex. 3600 → väggen flyttas, tjocklek oförändrad); helpers `wallAxis/wallClear/wallSetCentre/wallDragCentre` i geom.js. Hörnhandtag snappar fortfarande på 50 mm.
+- **Öppningar: exakta mått (2026-12-14)** – markerad dörr/fönster har fälten **Bredd**, **Från början** och **Till slutet** (mm, längs väggsegmentet); drag snappar 10 mm (1 mm med "Fäst mot objekt" av) i stället för 50.
 - **Planern fäster nu objekt** (`edgeMagnet` i geom.js): drag fångas plant mot väggytor och andra objekts kanter (≤ 40 mm, av med
   "Fäst mot objekt"), annars 50 mm-nät; valt objekt har exakta fält **X, Y, B, D** (mm). Orsak till gamla mm-glapp: absolut 50 mm-nät
   mot väggytor på udda värden. Väggar som flyttas på kroppen snappar fortfarande 50.

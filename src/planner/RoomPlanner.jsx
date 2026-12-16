@@ -6,7 +6,11 @@ import { uploadPhoto, deletePhoto } from "../photos.js";
 import { useSpace } from "../state.js";
 import { LAYERS, LAYER_KEYS, kindDef, sysColor, instSvg, layerPins, layerQuestions, layerHit, ptRadius, LINE_W } from "./inst.js";
 import { buildPlanSvg, itemLabel, coveredItemIds, stairLines } from "./planSvg.js";
+<<<<<<< HEAD
+import { snapCandidates as featurePoints, faceSnap, resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, AREA_KINDS, fmtM2, regionAt, regionRects, focusWallPieces, edgeMagnet, wallAxis, wallClear, wallSetCentre, wallDragCentre, wallPtDrag, wallWidthLabels, BEF, befDefsSvg, befOverlay } from "./geom.js";
+=======
 import { snapCandidates as featurePoints, faceSnap, resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, AREA_KINDS, fmtM2, regionAt, regionRects, focusWallPieces, edgeMagnet, wallAxis, wallClear, wallSetCentre, wallDragCentre, wallPtDrag, BEF, befDefsSvg, befOverlay } from "./geom.js";
+>>>>>>> origin/main
 
 // Ported from kok-planner-v2 (Claude artifact) — behavior parity.
 // Props: storageKey (per-room persistence key), title (room name for header),
@@ -168,6 +172,8 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
   const [inst, setInst] = useState(emptyInst);
   // per device: which layers are drawn (key → false = hidden) and which one is edited
   const [showInst, setShowInst] = useState(() => { try { return JSON.parse(localStorage.getItem("vs:v1:ui:inst") || "null") || (localStorage.getItem("vs:v1:ui:vent") === "0" ? { vent: false } : {}); } catch { return {}; } });
+  const [showWW, setShowWW] = useState(() => { try { return localStorage.getItem("vs:v1:ui:wallw") === "1"; } catch { return false; } });
+  const toggleWW = () => setShowWW((v) => { try { localStorage.setItem("vs:v1:ui:wallw", v ? "0" : "1"); } catch { /* ignore */ } return !v; });
   const [layer, setLayer] = useState(() => { try { const k = localStorage.getItem("vs:v1:ui:instLayer"); return LAYERS[k] ? k : "vent"; } catch { return "vent"; } });
   const [instSys, setInstSys] = useState(null);
   const [instTool, setInstTool] = useState("valj"); // valj | kanal | pil | fraga | a kind of the layer
@@ -1012,7 +1018,7 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
       const pa = pdfPlanArgs({ plan: focused ? "floor" : null, areas: focus }, { room, openings, items, walls, comments, dims, areas });
       const lays = LAYER_KEYS.filter((k) => isShown(k) && layerHasContent(k));
       if (lays.length) pa.svg.inst = { layers: lays.map((k) => ({ key: k, ...inst[k], pins: pinsBy[k] })) };
-      const svgString = buildPlanSvg(pa.svg);
+      const svgString = buildPlanSvg({ ...pa.svg, wallw: showWW });
       const roomId = spaceId || storageKey.replace(/^.*plan:/, "");
       const { loadRoomPdfData } = await import("../state.js");
       const { space, cover } = await loadRoomPdfData(roomId);
@@ -1296,6 +1302,7 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
             <button key={k} style={{ ...(isShown(k) ? btnOn : btn), whiteSpace: "nowrap" }} title={(isShown(k) ? "Dölj " : "Visa ") + LAYERS[k].label.toLowerCase()}
               onClick={() => toggleLayer(k)}>{LAYERS[k].icon}<span className="pl-lbl"> {LAYERS[k].label}</span></button>
           ))}
+          <button style={{ ...(showWW ? btnOn : btn), whiteSpace: "nowrap" }} onClick={toggleWW} title="Visa väggbredd (mm) längs väggarna">↔<span className="pl-lbl"> Väggbredd</span></button>
           <button style={{ ...btn, whiteSpace: "nowrap" }} onClick={printPlan} title="PDF">⬇<span className="pl-lbl"> PDF</span></button>
           <button style={{ ...btn, whiteSpace: "nowrap" }} onClick={() => setFull((f) => !f)}>
             {full ? "✕" : "⤢"}<span className="pl-lbl">{full ? " Stäng" : " Helskärm"}</span>
@@ -1595,6 +1602,10 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
           {walls.flatMap((w) => befOverlay(w, openings).map((q, i) => (
             <line key={"bef" + w.id + i} x1={q[0]} y1={q[1]} x2={q[2]} y2={q[3]} stroke={`url(#vsbef-${q[5]})`} strokeWidth={q[4]} strokeLinecap="butt" style={{ pointerEvents: "none" }} />
           )))}
+          {showWW && wallWidthLabels(walls, openings).map((l, i) => (
+            <text key={"ww" + i} x={l.x} y={l.y} transform={`rotate(${l.ang} ${l.x} ${l.y})`} textAnchor="middle" dominantBaseline="central"
+              fontFamily={mono} fontSize={l.size} fill={l.inside ? "#FAF8F3" : ink} style={{ pointerEvents: "none" }}>{l.text}</text>
+          ))}
           {!readOnly && mode === "vaggar" && !drawingWall && walls.flatMap((w) =>
             w.pts.slice(1).map((q, i) => (
               <line key={"hit" + w.id + i} x1={w.pts[i][0]} y1={w.pts[i][1]} x2={q[0]} y2={q[1]}

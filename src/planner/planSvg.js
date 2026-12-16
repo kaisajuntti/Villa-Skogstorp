@@ -3,7 +3,7 @@
 // on-screen drawing (walls, openings, furniture, numbered comment markers) minus
 // all interaction/selection chrome.
 import { instSvg } from "./inst.js";
-import { befDefsSvg, befOverlay, resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, fmtM2, focusWallPieces } from "./geom.js";
+import { befDefsSvg, befOverlay, resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, fmtM2, focusWallPieces, wallWidthLabels } from "./geom.js";
 
 const WALL = 200;
 const M = 480;
@@ -154,7 +154,7 @@ export function coveredItemIds(items) {
 }
 
 // Build a standalone SVG string for a plan (mm units). `bgImg` = {dataUrl,w,h}, `bgT` = transform.
-export function buildPlanSvg({ room, openings = [], items = [], walls = [], comments = [], dims = [], areas = [], bgImg = null, bgT = null, embedBg = true, focus = null,
+export function buildPlanSvg({ room, openings = [], items = [], walls = [], comments = [], dims = [], areas = [], bgImg = null, bgT = null, embedBg = true, focus = null, wallw = false,
   inst = null /* { layers:[{ key, lines, pts, pins, faded? }], dim } – installation layers on top (inst.js) */ }) {
   if (!room) room = { w: 3500, l: 6430 };
   let bx0 = -WALL, by0 = -WALL, bx1 = room.w + WALL, by1 = room.l + WALL;
@@ -215,6 +215,8 @@ export function buildPlanSvg({ room, openings = [], items = [], walls = [], comm
     for (const w of walls) for (const q of befOverlay(w, openings))
       s += `<line x1="${q[0]}" y1="${q[1]}" x2="${q[2]}" y2="${q[3]}" stroke="url(#vsbef-${q[5]})" stroke-width="${q[4]}" stroke-linecap="butt"/>`;
   }
+  if (wallw) for (const l of wallWidthLabels(walls, openings))
+    s += `<text x="${l.x}" y="${l.y}" transform="rotate(${l.ang} ${l.x} ${l.y})" text-anchor="middle" dominant-baseline="central" font-family="${mono}" font-size="${l.size}" fill="${l.inside ? "#FAF8F3" : ink}">${l.text}</text>`;
   if (frame) s += `<g font-family="${mono}" font-size="130" fill="${blue}">` +
     `<line x1="0" y1="${-WALL - 220}" x2="${room.w}" y2="${-WALL - 220}" stroke="${blue}" stroke-width="12"/>` +
     `<text x="${room.w / 2 - 150}" y="${-WALL - 270}">${room.w}</text>` +

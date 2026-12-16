@@ -154,7 +154,8 @@ export function RoomsCommentBrowser({ cover, colors }) {
     // utrymmen on a floor plan print their crop of it
     const floor = room.plan && room.areas?.length ? (await loadPlanForPrint(room.plan)).plan : null;
     const pa = pdfPlanArgs(floor ? room : {}, floor || plan);
-    const svgString = buildPlanSvg(pa.svg);
+    let wallw = false; try { wallw = localStorage.getItem("vs:v1:ui:wallw") === "1"; } catch { /* ignore */ }
+    const svgString = buildPlanSvg({ ...pa.svg, wallw });
     return {
       roomName: room.name, svgString, comments: pa.comments, bgImg: pa.crop ? null : bgImg, bgT: pa.crop ? null : plan.bg || null,
       description: space.description || "", actions: space.actions || "",

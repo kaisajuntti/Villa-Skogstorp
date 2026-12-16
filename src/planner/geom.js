@@ -214,6 +214,7 @@ export function wallPtDrag(walls, w, idx, px, py, tol = 40, grid = 50, free = fa
   return [pick(px, xs, py), pick(py, ys, px)];
 }
 
+<<<<<<< HEAD
 
 // Wall width labels ("Visa väggbredd"): one label per wall, in mm, on the longest solid piece (openings cut out),
 // written along the wall. Thick walls (≥ 90 mm) carry the number inside (paper colour on the poché); thin walls get it
@@ -244,6 +245,8 @@ export function wallWidthLabels(walls = [], openings = []) {
   return out;
 }
 
+=======
+>>>>>>> origin/main
 // Magnet for dragging an object: snaps its edges flush to nearby wall faces and to other objects' edges
 // (within `tol` mm), so furniture ends up exactly against walls instead of on an absolute 50 mm grid.
 // Returns { x, y, hx, hy } – hx/hy tell whether that axis snapped to a feature.

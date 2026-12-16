@@ -6,7 +6,7 @@ import { uploadPhoto, deletePhoto } from "../photos.js";
 import { useSpace } from "../state.js";
 import { LAYERS, LAYER_KEYS, kindDef, sysColor, instSvg, layerPins, layerQuestions, layerHit, ptRadius, LINE_W } from "./inst.js";
 import { buildPlanSvg, itemLabel, coveredItemIds, stairLines } from "./planSvg.js";
-import { snapCandidates as featurePoints, faceSnap, resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, AREA_KINDS, fmtM2, regionAt, regionRects, focusWallPieces, edgeMagnet, wallAxis, wallClear, wallSetCentre, wallDragCentre, BEF, befDefsSvg, befOverlay } from "./geom.js";
+import { snapCandidates as featurePoints, faceSnap, resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, AREA_KINDS, fmtM2, regionAt, regionRects, focusWallPieces, edgeMagnet, wallAxis, wallClear, wallSetCentre, wallDragCentre, wallPtDrag, BEF, befDefsSvg, befOverlay } from "./geom.js";
 
 // Ported from kok-planner-v2 (Claude artifact) — behavior parity.
 // Props: storageKey (per-room persistence key), title (room name for header),
@@ -706,7 +706,7 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
   const onWallPtDown = (e, wallId, idx) => {
     if (readOnly || mode !== "vaggar") return;
     e.stopPropagation();
-    dragRef.current = { kind: "wallpt", wallId, idx, pre: takeSnap(), moved: false };
+    dragRef.current = { kind: "wallpt", wallId, idx, w0: { ...walls.find((x) => x.id === wallId), pts: walls.find((x) => x.id === wallId).pts.map((q) => [...q]) }, pre: takeSnap(), moved: false };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
   const onMove = (e) => {
@@ -758,7 +758,7 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
         return { ...m, pts: m.pts.map(([x, y]) => (ax.v ? [x, y + al] : [x + al, y])) };
       }));
     } else if (d.kind === "wallpt") {
-      setWalls((ws) => ws.map((w) => (w.id === d.wallId ? { ...w, pts: w.pts.map((pp, i) => (i === d.idx ? [snap(p.x), snap(p.y)] : pp)) } : w)));
+      setWalls((ws) => ws.map((w) => (w.id === d.wallId ? { ...w, pts: w.pts.map((pp, i) => (i === d.idx ? wallPtDrag(ws, d.w0, d.idx, p.x, p.y, 40, 50, !snapOn) : pp)) } : w)));
     } else if (d.kind === "bg") {
       setBgT((t) => (t ? { ...t, x: snap(p.x - d.dx), y: snap(p.y - d.dy) } : t));
     } else if (d.kind === "op") {

@@ -214,6 +214,36 @@ export function wallPtDrag(walls, w, idx, px, py, tol = 40, grid = 50, free = fa
   return [pick(px, xs, py), pick(py, ys, px)];
 }
 
+
+// Wall width labels ("Visa väggbredd"): one label per wall, in mm, on the longest solid piece (openings cut out),
+// written along the wall. Thick walls (≥ 90 mm) carry the number inside (paper colour on the poché); thin walls get it
+// beside the wall. Returns [{ x, y, ang, text, size, inside }]; skipped when the piece is too short for the text.
+export function wallWidthLabels(walls = [], openings = []) {
+  const out = [];
+  for (const w of walls) {
+    if (!w.pts || w.pts.length < 2 || w.sep) continue;
+    const T = w.w ?? WALL; let best = null;
+    for (let i = 0; i < w.pts.length - 1; i++) {
+      const A = w.pts[i], B = w.pts[i + 1], dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy);
+      if (L < 1) continue;
+      const ops = openings.filter((o) => o.wallId === w.id && o.seg === i).sort((a, b) => a.pos - b.pos);
+      const pieces = []; let cur = 0;
+      for (const o of ops) { if (o.pos > cur) pieces.push([cur, o.pos]); cur = Math.max(cur, o.pos + o.len); }
+      if (cur < L) pieces.push([cur, L]);
+      for (const [a, b] of pieces) if (!best || b - a > best.len) best = { len: b - a, mid: (a + b) / 2, A, ux: dx / L, uy: dy / L };
+    }
+    if (!best) continue;
+    const text = String(Math.round(T)), inside = T >= 90, size = inside ? Math.min(100, T * 0.55) : 55;
+    if (best.len < text.length * size * 0.62 + 80) continue;
+    let ang = Math.atan2(best.uy, best.ux) * 180 / Math.PI;
+    if (ang > 90) ang -= 180; else if (ang <= -90) ang += 180;
+    let x = best.A[0] + best.ux * best.mid, y = best.A[1] + best.uy * best.mid;
+    if (!inside) { const r = ang * Math.PI / 180, off = T / 2 + size * 0.8; x += Math.sin(r) * off; y -= Math.cos(r) * off; }
+    out.push({ x: Math.round(x), y: Math.round(y), ang: Math.round(ang * 10) / 10, text, size, inside });
+  }
+  return out;
+}
+
 // Magnet for dragging an object: snaps its edges flush to nearby wall faces and to other objects' edges
 // (within `tol` mm), so furniture ends up exactly against walls instead of on an absolute 50 mm grid.
 // Returns { x, y, hx, hy } – hx/hy tell whether that axis snapped to a feature.

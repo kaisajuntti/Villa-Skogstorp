@@ -61,6 +61,7 @@ function LivePlan({ planId, rooms, floor }) {
   const plan = useFloorPlan(planId);
   const [hover, setHover] = useState(null); // { regs:[…] } highlighted from the plan or the lists
   const [showDims, setShowDims] = useState(false);
+  const [showWW, setShowWW] = useState(false);
   const [project] = useSpace("project");
   // installation layers shown on top (per device; off by default)
   const [shown, setShown] = useState(() => { try { return JSON.parse(localStorage.getItem("vs:v1:ui:floorInst") || "null") || (localStorage.getItem("vs:v1:ui:floorVent") === "1" ? { vent: true } : {}); } catch { return {}; } });
@@ -76,8 +77,8 @@ function LivePlan({ planId, rooms, floor }) {
   }, [plan]);
   const avail = LAYER_KEYS.filter((k) => { const l = layerOf(plan, k); return l.lines.length || l.pts.length || pinsBy[k].length; });
   const on = avail.filter((k) => shown[k]);
-  const svg = useMemo(() => (plan?.room ? buildPlanSvg({ ...plan, dims: showDims ? plan.dims || [] : [], comments: [], embedBg: false,
-    inst: on.length ? { layers: on.map((k) => ({ key: k, ...layerOf(plan, k), pins: pinsBy[k] })) } : null }) : ""), [plan, showDims, on.join(), pinsBy]); // eslint-disable-line react-hooks/exhaustive-deps
+  const svg = useMemo(() => (plan?.room ? buildPlanSvg({ ...plan, dims: showDims ? plan.dims || [] : [], wallw: showWW, comments: [], embedBg: false,
+    inst: on.length ? { layers: on.map((k) => ({ key: k, ...layerOf(plan, k), pins: pinsBy[k] })) } : null }) : ""), [plan, showDims, showWW, on.join(), pinsBy]); // eslint-disable-line react-hooks/exhaustive-deps
   if (plan === null) return <p className="sub">Laddar planen …</p>;
   if (!live) return <p className="sub">Planen för våningen saknas.</p>;
   const vb = (svg.match(/viewBox="([^"]+)"/) || [])[1] || "0 0 1 1";
@@ -100,6 +101,7 @@ function LivePlan({ planId, rooms, floor }) {
       <p className="sub">
         Tryck på ett rum för att öppna det (utsnitt av planen – allt går att redigera där).{" "}
         <label style={{ whiteSpace: "nowrap" }}><input type="checkbox" checked={showDims} onChange={(e) => setShowDims(e.target.checked)} /> Visa mått</label>{" "}
+        <label style={{ whiteSpace: "nowrap" }}><input type="checkbox" checked={showWW} onChange={(e) => setShowWW(e.target.checked)} /> Visa väggbredd</label>{" "}
         {avail.map((k) => <span key={k}><label style={{ whiteSpace: "nowrap" }}><input type="checkbox" checked={!!shown[k]} onChange={(e) => toggleLayer(k, e.target.checked)} /> {LAYERS[k].icon} {LAYERS[k].label}</label>{" "}</span>)}
         · <a href={"#/rum/" + planId}>✏️ Redigera hela planet</a>
       </p>

@@ -2,6 +2,7 @@
 // fri text med kommentarer/frågor per blad. Inställningar = space:drawings (pages/Drawings.jsx).
 import { loadPlanForPrint } from "../state.js";
 import { buildPlanSvg } from "./planSvg.js";
+import { areaGrid, areaSummary, areaLegend } from "./geom.js";
 import { newDoc, safe, svgToJpeg, loadImg } from "./pdf.js";
 
 export const SHEET_DEFAULTS = { bg: false, dims: true, wallw: true, areas: true, items: true, stairs: true };
@@ -10,16 +11,18 @@ const M = 10, INK = [51, 49, 46];
 const isStair = (it) => it.stair || /^trappa/.test(it.id || "");
 
 // Rasterise one sheet's plan. Returns { data, ratio, vbw } (vbw = drawing width in mm of the building).
-async function sheetImage(sheet, px = 2600) {
+async function sheetImage(sheet, px = 2600, legendOn = true) {
   const { plan, bgImg } = await loadPlanForPrint(sheet.plan);
   if (!plan?.room) return null;
   const o = { ...SHEET_DEFAULTS, ...(sheet.opts || {}) };
   const items = (plan.items || []).filter((it) => (isStair(it) ? o.stairs : o.items));
   const svg = buildPlanSvg({ ...plan, items, comments: [], dims: o.dims ? plan.dims || [] : [], areas: o.areas ? plan.areas || [] : [],
-    embedBg: !!(o.bg && bgImg && plan.bg), bgImg: o.bg ? bgImg : null, bgT: o.bg ? plan.bg || null : null, wallw: !!o.wallw });
+    embedBg: !!(o.bg && bgImg && plan.bg), bgImg: o.bg ? bgImg : null, bgT: o.bg ? plan.bg || null : null, wallw: !!o.wallw, legendOn });
+  const areas = o.areas ? plan.areas || [] : [];
+  const legend = areas.length ? areaLegend(areaSummary(areaGrid(plan.room, plan.walls || []), areas)).map((l) => l.t) : [];
   const vb = svg.match(/viewBox="([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)"/);
   const r = await svgToJpeg(svg, px, o.bg ? bgImg : null, o.bg ? plan.bg : null);
-  return { data: r.dataUrl, ratio: r.ratio, vbw: vb ? parseFloat(vb[3]) : 0 };
+  return { data: r.dataUrl, ratio: r.ratio, vbw: vb ? parseFloat(vb[3]) : 0, legend };
 }
 
 export async function buildDrawingsPdf({ rec, ids = null, onProgress }) {
@@ -56,67 +59,90 @@ export async function buildDrawingsPdf({ rec, ids = null, onProgress }) {
   let n = 0;
   for (const s of sheets) {
     n++; onProgress?.(s.title || "Blad " + n);
-    const img = await sheetImage(s);
-    // auto: the orientation in which the drawing comes out larger (leaving ~35 mm for header + text)
-    const fit = (pw, ph) => { if (!img) return 0; const aw = pw - 2 * M, ah = ph - 35 - 2 * M; return Math.min(aw, ah / img.ratio); };
-    const scn = parseFloat(s.scale);
-    const fitsAt = (pw, ph) => img?.vbw && scn > 0 && img.vbw / scn <= pw - 2 * M && (img.vbw / scn) * img.ratio <= ph - 2 * M - 16;
-    let land = s.orient === "l" || (s.orient !== "p" && img && fit(297, 210) > fit(210, 297));
-    if (!s.orient || s.orient === "auto") { if (fitsAt(210, 297)) land = false; else if (fitsAt(297, 210)) land = true; }
-    page(land ? "l" : "p");
-    const PW = land ? 297 : 210, PH = land ? 210 : 297;
-    doc.setTextColor(...INK); doc.setFont("helvetica", "bold"); doc.setFontSize(12);
-    doc.text(s.title || "Ritning", M, M + 4);
-    doc.setFont("helvetica", "normal"); doc.setFontSize(8);
-    const bits = ["Villa Skogstorp", cover.rev ? "rev " + cover.rev : "", date];
-    doc.text(bits.filter(Boolean).join("  ·  "), PW - M, M + 4, { align: "right" });
-    doc.setDrawColor(180); doc.line(M, M + 6.5, PW - M, M + 6.5);
-    // comments + questions under the drawing
+    const scn = parseFloat(s.scale) > 0 ? parseFloat(s.scale) : 0;
+    const img = await sheetImage(s, 2600, !scn); // fixed scale: the m² box is drawn as text beside/below instead
     const qs = (s.questions || []).filter((q) => q.text?.trim());
     const blocks = [];
+    if (scn && img?.legend?.length) blocks.push(["Ytor", img.legend.join("\n")]);
     if (s.comments?.trim()) blocks.push(["Kommentarer", s.comments.trim()]);
     if (qs.length) blocks.push(["Frågor", qs.map((q, i) => `${i + 1}. ${q.text}${q.status === "Besvarad" ? " (besvarad)" : ""}`).join("\n")]);
-    doc.setFontSize(9);
-    const W = PW - 2 * M;
-    const mk = blocks.map(([h, t]) => ({ h, lines: doc.splitTextToSize(t, W) }));
-    const textH = mk.reduce((a, b) => a + 7.5 + b.lines.length * 4, 0);
+    const measure = (w, size = 9) => { doc.setFontSize(size); return blocks.map(([h, t]) => ({ h, lines: doc.splitTextToSize(t, w) })); };
+    const heightOf = (mk, lh = 4) => mk.reduce((a2, b2) => a2 + 7.5 + b2.lines.length * lh, 0);
+    const drawBlocks = (mk, x, y, size = 9, lh = 4) => {
+      for (const b2 of mk) {
+        doc.setTextColor(...INK); doc.setFont("helvetica", "bold"); doc.setFontSize(size); doc.text(b2.h, x, y); y += 4.5;
+        doc.setFont("helvetica", "normal"); doc.text(b2.lines, x, y); y += b2.lines.length * lh + 3;
+      }
+      return y;
+    };
+    const header = (PW, compact) => {
+      doc.setTextColor(...INK); doc.setFont("helvetica", "bold"); doc.setFontSize(12);
+      doc.text(s.title || "Ritning", M, compact ? 8 : M + 4);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(8);
+      doc.text(["Villa Skogstorp", cover.rev ? "rev " + cover.rev : "", date].filter(Boolean).join("  ·  "), PW - M, compact ? 8 : M + 4, { align: "right" });
+      doc.setDrawColor(180); doc.line(M, compact ? 9.5 : M + 6.5, PW - M, compact ? 9.5 : M + 6.5);
+    };
+    const orientPref = (fitsFn, fallbackLand) => {
+      if (s.orient === "l") return true; if (s.orient === "p") return false;
+      if (fitsFn?.(210, 297)) return false; if (fitsFn?.(297, 210)) return true; return fallbackLand;
+    };
+    const fitLand = img ? (() => { const f = (pw, ph) => Math.min(pw - 2 * M, (ph - 35 - 2 * M) / img.ratio); return f(297, 210) > f(210, 297); })() : false;
+
+    // ---- true scale that fits one A4: drawing top-left, m² + comments + questions in the free column / below ----
+    const Wm = scn && img?.vbw ? img.vbw / scn : 0, Hm = Wm * (img?.ratio || 0);
+    const fits1 = (pw, ph) => Wm > 0 && Wm <= pw - 2 * M && Hm <= ph - 11 - 8;
+    if (scn && fits1(210, 297) || scn && fits1(297, 210)) {
+      const land = orientPref(fits1, false);
+      if (fits1(land ? 297 : 210, land ? 210 : 297)) {
+        page(land ? "l" : "p");
+        const PW = land ? 297 : 210, PH = land ? 210 : 297;
+        header(PW, true);
+        doc.addImage(img.data, "JPEG", M, 11, Wm, Hm);
+        doc.setFontSize(7.5); doc.setTextColor(120);
+        doc.text(`Skala 1:${scn} (A4) – skriv ut i 100 %`, M, PH - 4.5); doc.setTextColor(...INK);
+        const colW = PW - M - (M + Wm) - 4;
+        let done = false;
+        if (land && colW >= 42) {
+          const mk = measure(colW, 8);
+          if (heightOf(mk, 3.5) <= PH - 11 - 10) { drawBlocks(mk, M + Wm + 4, 16, 8, 3.5); done = true; }
+        }
+        if (!done) {
+          const mk = measure(PW - 2 * M);
+          const free = PH - 8 - (11 + Hm);
+          if (heightOf(mk) <= free - 4) drawBlocks(mk, M, 11 + Hm + 6);
+          else if (mk.length) { doc.addPage("a4", land ? "l" : "p"); header(PW, false); drawBlocks(mk, M, M + 14); }
+        }
+        continue;
+      }
+    }
+
+    // ---- fit-to-page (also the overview before tiled true-scale pages) ----
+    const imgFit = scn && img ? await sheetImage(s, 2600, true) : img;
+    const land = orientPref(null, fitLand);
+    page(land ? "l" : "p");
+    const PW = land ? 297 : 210, PH = land ? 210 : 297;
+    header(PW, false);
+    const mk = measure(PW - 2 * M).filter((b2) => !(scn && b2.h === "Ytor"));
+    const textH = heightOf(mk);
     const top = M + 10, bottom = PH - M - 6 - (textH ? textH + 3 : 0);
-    if (img) {
+    if (imgFit) {
       const availW = PW - 2 * M, availH = bottom - top;
-      let w = availW, h = w * img.ratio; if (h > availH) { h = availH; w = h / img.ratio; }
-      const x = M + (availW - w) / 2;
-      doc.addImage(img.data, "JPEG", x, top, w, h);
-      if (img.vbw && !(parseFloat(s.scale) > 0)) { doc.setFontSize(7.5); doc.setTextColor(120); doc.text(`Skala ca 1:${Math.round(img.vbw / w)} (A4)`, PW - M, bottom + 3, { align: "right" }); doc.setTextColor(...INK); }
+      let w = availW, h = w * imgFit.ratio; if (h > availH) { h = availH; w = h / imgFit.ratio; }
+      doc.addImage(imgFit.data, "JPEG", M + (availW - w) / 2, top, w, h);
+      if (imgFit.vbw) { doc.setFontSize(7.5); doc.setTextColor(120); doc.text(`Skala ca 1:${Math.round(imgFit.vbw / w)} (A4)`, PW - M, bottom + 3, { align: "right" }); doc.setTextColor(...INK); }
     }
-    // fixed scale: the sheet above is the overview; the drawing in true scale follows (tiled over A4 pages when it does not fit)
-    const sc = parseFloat(s.scale);
-    let tiles = null, textOnNext = false;
-    if (sc > 0 && img?.vbw) {
-      const Wm = img.vbw / sc, Hm = Wm * img.ratio;
-      const bottomFull = PH - M - 6;
-      if (Wm <= PW - 2 * M && Hm <= bottomFull - top) {
-        if (Hm > bottom - top) textOnNext = true; // no room for the text under the drawing → it gets its own page
-        doc.setFillColor(255, 255, 255); doc.rect(M, top, PW - 2 * M, bottom - top, "F");
-        const x = M + (PW - 2 * M - Wm) / 2;
-        doc.addImage(img.data, "JPEG", x, top, Wm, Hm);
-        doc.setFontSize(7.5); doc.setTextColor(120); doc.text(`Skala 1:${sc} (A4) – skriv ut i 100 %`, PW - M, (textOnNext ? top + Hm : bottom) + 3, { align: "right" }); doc.setTextColor(...INK);
-      } else tiles = { Wm, Hm };
-    }
-    let y = bottom + 8;
-    if (textOnNext && mk.length) { doc.addPage("a4", land ? "l" : "p"); doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text((s.title || "Ritning") + " – kommentarer och frågor", M, M + 4); y = M + 14; }
-    for (const b of mk) {
-      doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.text(b.h, M, y); y += 4.5;
-      doc.setFont("helvetica", "normal"); doc.text(b.lines, M, y); y += b.lines.length * 4 + 3;
-    }
-    if (tiles) {
-      const hi = await sheetImage(s, Math.min(4200, Math.round(tiles.Wm / 25.4 * 200)));
+    drawBlocks(mk, M, bottom + 8);
+
+    if (scn && img?.vbw) {
+      const hi = await sheetImage(s, Math.min(4200, Math.round(Wm / 25.4 * 200)), true);
       const im = await loadImg(hi.data);
-      const land2 = tiles.Wm > tiles.Hm;
+      const WmT = hi.vbw / scn, HmT = WmT * hi.ratio;
+      const land2 = WmT > HmT;
       const TW = (land2 ? 297 : 210) - 2 * M, TH = (land2 ? 210 : 297) - 2 * M - 8, OV = 10;
-      const nx = Math.max(1, Math.ceil((tiles.Wm - OV) / (TW - OV))), ny = Math.max(1, Math.ceil((tiles.Hm - OV) / (TH - OV)));
-      const pxmm = im.naturalWidth / tiles.Wm;
+      const nx = Math.max(1, Math.ceil((WmT - OV) / (TW - OV))), ny = Math.max(1, Math.ceil((HmT - OV) / (TH - OV)));
+      const pxmm = im.naturalWidth / WmT;
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-        const x0 = i * (TW - OV), y0 = j * (TH - OV), w = Math.min(TW, tiles.Wm - x0), h = Math.min(TH, tiles.Hm - y0);
+        const x0 = i * (TW - OV), y0 = j * (TH - OV), w = Math.min(TW, WmT - x0), h = Math.min(TH, HmT - y0);
         const c = document.createElement("canvas"); c.width = Math.round(w * pxmm); c.height = Math.round(h * pxmm);
         const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
         g.drawImage(im, Math.round(x0 * pxmm), Math.round(y0 * pxmm), c.width, c.height, 0, 0, c.width, c.height);
@@ -124,7 +150,7 @@ export async function buildDrawingsPdf({ rec, ids = null, onProgress }) {
         doc.setTextColor(...INK); doc.setFont("helvetica", "bold"); doc.setFontSize(10);
         doc.text(`${s.title || "Ritning"} – del ${j * nx + i + 1}/${nx * ny}  (rad ${j + 1}, kolumn ${i + 1})`, M, M + 3);
         doc.setFont("helvetica", "normal"); doc.setFontSize(8);
-        doc.text(`Skala 1:${sc} – skriv ut i 100 %. Överlapp ${OV} mm.`, (land2 ? 297 : 210) - M, M + 3, { align: "right" });
+        doc.text(`Skala 1:${scn} – skriv ut i 100 %. Överlapp ${OV} mm.`, (land2 ? 297 : 210) - M, M + 3, { align: "right" });
         doc.addImage(c.toDataURL("image/jpeg", 0.9), "JPEG", M, M + 8, w, h);
         doc.setDrawColor(200); doc.rect(M, M + 8, w, h);
       }

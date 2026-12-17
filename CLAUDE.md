@@ -382,7 +382,7 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
   fri text "Kommentarer" + "Frågor" under ritningen; auto-orientering = den som ger största ritningen; "Skala ca 1:xx (A4)" skrivs under (fit-to-page).
   Försättsblad (valfritt): rubrik, revision, allmänna kommentarer + allmänna frågor, ev. alla öppna frågor från bladen. Beslut ägaren 2026-12-17: **A4**
   (kan inte skriva ut A3), **fri text** (inga numrerade markeringar på ritningen än). **Skala per blad (`scale`: tom = passa till sida, annars nämnaren 200/150/100/75/50 eller egen)**: ritningen skrivs i äkta skala (1 mm på papperet = skalan i verkligheten,
-  "skriv ut i 100 %"); ryms den inte på ett A4 (Plan 1/2 med legend ryms först vid ≈ 1:150 på A4) kommer först en översiktssida (passa-till-sida, med texten) och därefter
+  "skriv ut i 100 %"); ryms den på ett A4 (1:100 liggande: ritningen vänsterställd med smal rubrik, **m²-rutan som text** + kommentarer + frågor i kolumnen till höger; 1:150 stående, texten under) görs en sida; ryms den inte (1:75, 1:50 …) kommer först en översiktssida (passa-till-sida, med texten) och därefter
   **äkta-skala-sidor delade över flera A4** (10 mm överlapp, "del n/N, rad/kolumn"). Ryms ritningen men inte texten under den hamnar kommentarerna på en egen sida.
   **Nästa steg: Jämför-blad (Lager-vyerna som PDF-blad)**, ev. installationslager.
 

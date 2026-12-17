@@ -159,7 +159,7 @@ export function coveredItemIds(items) {
 }
 
 // Build a standalone SVG string for a plan (mm units). `bgImg` = {dataUrl,w,h}, `bgT` = transform.
-export function buildPlanSvg({ room, openings = [], items = [], walls = [], comments = [], dims = [], areas = [], bgImg = null, bgT = null, embedBg = true, focus = null, wallw = false,
+export function buildPlanSvg({ room, openings = [], items = [], walls = [], comments = [], dims = [], areas = [], bgImg = null, bgT = null, embedBg = true, focus = null, wallw = false, legendOn = true,
   inst = null /* { layers:[{ key, lines, pts, pins, faded? }], dim } – installation layers on top (inst.js) */ }) {
   if (!room) room = { w: 3500, l: 6430 };
   let bx0 = -WALL, by0 = -WALL, bx1 = room.w + WALL, by1 = room.l + WALL;
@@ -174,7 +174,7 @@ export function buildPlanSvg({ room, openings = [], items = [], walls = [], comm
   if (db) { bx0 = Math.min(bx0, db[0]); by0 = Math.min(by0, db[1]); bx1 = Math.max(bx1, db[2]); by1 = Math.max(by1, db[3]); }
   const summary = areas.length ? areaSummary(areaGrid(room, walls), areas) : null;
   // focus (rects of some rooms on a floor plan): crop to them, the rest dimmed, no floor summary
-  const legend = focus ? [] : areaLegend(summary), legendAt = [bx0, by1 + 500];
+  const legend = focus || !legendOn ? [] : areaLegend(summary), legendAt = [bx0, by1 + 500];
   if (legend.length) by1 += 500 + legend.length * LEGEND_STEP + 200;
   if (focus?.length) {
     bx0 = Math.min(...focus.map((r) => r[0])) - 900; by0 = Math.min(...focus.map((r) => r[1])) - 900;

@@ -72,30 +72,31 @@ export default function Drawings() {
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <input type="checkbox" title="Med i PDF:en" disabled={!ed} checked={s.on !== false} onChange={(e) => setSheet(s.id, { on: e.target.checked })} />
             <input style={{ ...ta, flex: 1, minWidth: 160, fontWeight: 600 }} value={s.title || ""} disabled={!ed} onChange={(e) => setSheet(s.id, { title: e.target.value })} />
+            {s.kind === "stairs" ? <span className="sub">Trappsektion (från Trappor)</span> :
             <select disabled={!ed} value={s.plan} onChange={(e) => setSheet(s.id, { plan: e.target.value })} style={{ ...ta, width: "auto", padding: 6 }}>
               {floors.map((f) => <option key={f.planId} value={f.planId}>{f.title}</option>)}
-            </select>
+            </select>}
             <select disabled={!ed} value={s.orient || "auto"} onChange={(e) => setSheet(s.id, { orient: e.target.value })} style={{ ...ta, width: "auto", padding: 6 }}>
               <option value="auto">Papper: auto</option><option value="l">Liggande</option><option value="p">Stående</option>
             </select>
-            <select disabled={!ed} value={SCALES.includes(String(s.scale)) ? String(s.scale) : s.scale ? "own" : ""} onChange={(e) => setSheet(s.id, { scale: e.target.value === "own" ? "100" : e.target.value })} style={{ ...ta, width: "auto", padding: 6 }} title="Skala. Ryms inte ritningen på ett A4 följer den i äkta skala delad på flera sidor.">
+            {s.kind !== "stairs" && <select disabled={!ed} value={SCALES.includes(String(s.scale)) ? String(s.scale) : s.scale ? "own" : ""} onChange={(e) => setSheet(s.id, { scale: e.target.value === "own" ? "100" : e.target.value })} style={{ ...ta, width: "auto", padding: 6 }} title="Skala. Ryms inte ritningen på ett A4 följer den i äkta skala delad på flera sidor.">
               <option value="">Skala: passa till sida</option>
               {SCALES.filter(Boolean).map((v) => <option key={v} value={v}>1:{v}</option>)}
               <option value="own">Egen skala …</option>
-            </select>
-            {s.scale && !SCALES.includes(String(s.scale)) && (
+            </select>}
+            {s.kind !== "stairs" && s.scale && !SCALES.includes(String(s.scale)) && (
               <span style={{ fontSize: 13 }}>1:<input type="number" min="10" max="1000" step="1" disabled={!ed} value={s.scale} onChange={(e) => setSheet(s.id, { scale: e.target.value })} style={{ ...ta, width: 70, padding: 5 }} /></span>
             )}
             <button className="btn small" disabled={!ed || i === 0} onClick={() => move(i, -1)}>↑</button>
             <button className="btn small" disabled={!ed || i === sheets.length - 1} onClick={() => move(i, 1)}>↓</button>
             <button className="btn small" disabled={!!busy} onClick={() => make([s.id])}>⬇ Bara detta</button>
           </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px", margin: "10px 0" }}>
+          {s.kind !== "stairs" && <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px", margin: "10px 0" }}>
             {OPTS.map(([k, l]) => (
               <label key={k} style={{ fontSize: 13 }}><input type="checkbox" disabled={!ed} checked={(s.opts?.[k] ?? SHEET_DEFAULTS[k]) === true} onChange={(e) => setOpt(s, k, e.target.checked)} /> {l}</label>
             ))}
-          </div>
-          <textarea style={ta} rows={3} placeholder={`Kommentarer till ${planName(s.plan)} …`} value={s.comments || ""} disabled={!ed} onChange={(e) => setSheet(s.id, { comments: e.target.value })} />
+          </div>}
+          <textarea style={ta} rows={3} placeholder={`Kommentarer till ${s.kind === "stairs" ? "trappsektionen" : planName(s.plan)} …`} value={s.comments || ""} disabled={!ed} onChange={(e) => setSheet(s.id, { comments: e.target.value })} />
           <Questions list={s.questions || []} ed={ed} onChange={(q) => setSheet(s.id, { questions: q })} title="Frågor" />
           {ed && <div style={{ marginTop: 8, textAlign: "right" }}>
             <button className="btn small" onClick={() => update({ sheets: [...sheets.slice(0, i + 1), { ...s, id: uid(), title: (s.title || "") + " (kopia)", questions: [] }, ...sheets.slice(i + 1)] })}>Kopiera blad</button>{" "}
@@ -105,6 +106,9 @@ export default function Drawings() {
       ))}
       {ed && floors.length > 0 && (
         <button className="btn" onClick={() => update({ sheets: [...sheets, { id: uid(), title: floors[0].title, plan: floors[0].planId, on: true, opts: { ...SHEET_DEFAULTS }, comments: "", questions: [] }] })}>+ Nytt blad</button>
+      )}
+      {ed && !sheets.some((x) => x.kind === "stairs") && (
+        <button className="btn" style={{ marginLeft: 8 }} onClick={() => update({ sheets: [...sheets, { id: uid(), kind: "stairs", title: "Trappsektion", on: true, orient: "auto", comments: "", questions: [] }] })}>+ Trappsektion</button>
       )}
     </div>
   );

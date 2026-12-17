@@ -3,6 +3,7 @@
 import { loadPlanForPrint } from "../state.js";
 import { buildPlanSvg } from "./planSvg.js";
 import { areaGrid, areaSummary, areaLegend } from "./geom.js";
+import { normSection, sectionSvg } from "./stairSection.js";
 import { newDoc, safe, svgToJpeg, loadImg } from "./pdf.js";
 
 export const SHEET_DEFAULTS = { bg: false, dims: true, wallw: true, areas: true, items: true, stairs: true };
@@ -12,6 +13,12 @@ const isStair = (it) => it.stair || /^trappa/.test(it.id || "");
 
 // Rasterise one sheet's plan. Returns { data, ratio, vbw } (vbw = drawing width in mm of the building).
 async function sheetImage(sheet, px = 2600, legendOn = true) {
+  if (sheet.kind === "stairs") { // trappsektionen (space:stairs) – alltid passa-till-sida
+    const { space } = await loadPlanForPrint("stairs");
+    const svg = sectionSvg(normSection(space?.sec || {}), space?.mirror !== false, { date: new Date().toLocaleDateString("sv-SE") });
+    const r = await svgToJpeg(svg, 5000);
+    return { data: r.dataUrl, ratio: r.ratio, vbw: 0, legend: [] };
+  }
   const { plan, bgImg } = await loadPlanForPrint(sheet.plan);
   if (!plan?.room) return null;
   const o = { ...SHEET_DEFAULTS, ...(sheet.opts || {}) };
@@ -59,7 +66,7 @@ export async function buildDrawingsPdf({ rec, ids = null, onProgress }) {
   let n = 0;
   for (const s of sheets) {
     n++; onProgress?.(s.title || "Blad " + n);
-    const scn = parseFloat(s.scale) > 0 ? parseFloat(s.scale) : 0;
+    const scn = s.kind !== "stairs" && parseFloat(s.scale) > 0 ? parseFloat(s.scale) : 0;
     const img = await sheetImage(s, 2600, !scn); // fixed scale: the m² box is drawn as text beside/below instead
     const qs = (s.questions || []).filter((q) => q.text?.trim());
     const blocks = [];

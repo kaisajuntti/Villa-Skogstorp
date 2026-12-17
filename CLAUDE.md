@@ -374,6 +374,15 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
   Granskningsrättningar samma dag: P1 östväggen rak (a40 17 137, a38 17 192, a6/a20 ändar), köksväggen a13 rak x 13 436, P2 västvägg w2 x 344
   (sovrummet 3 600), wAW rak 4 194, glapp ≤ 7 mm stängda, kvarglömd etikett + 3 döda mått borttagna.
 
+- **Byggunderlag (2026-12-17)** `#/byggunderlag` (`src/pages/Drawings.jsx`, nav "Byggunderlag"; PDF `src/planner/drawingsPdf.js`, lazy): lean A4-PDF för
+  byggarna – ett blad per våningsritning (ren plan, **inget försättsblad om det inte slås på, ingen inventarielista, inga kontaktkort/färger**).
+  Inställningar = record **`space:drawings`**: `{ cover:{on,title,rev,text,collect}, questions:[{id,text,status}], filename,
+  sheets:[{id,title,plan (u-k/p1/p2-hela),on,orient:'auto'|'l'|'p',opts:{bg,dims,wallw,areas,items,stairs},comments,questions:[{id,text,status Öppen|Besvarad}]}] }`
+  (sheets seedas första besöket, ett per våning). Per blad: kryssrutor för bakgrundsbild · mått · väggbredd · rum m² + BOA/BIA-ruta · objekt · trappor;
+  fri text "Kommentarer" + "Frågor" under ritningen; auto-orientering = den som ger största ritningen; "Skala ca 1:xx (A4)" skrivs under (fit-to-page).
+  Försättsblad (valfritt): rubrik, revision, allmänna kommentarer + allmänna frågor, ev. alla öppna frågor från bladen. Beslut ägaren 2026-12-17: **A4**
+  (kan inte skriva ut A3), **fri text** (inga numrerade markeringar på ritningen än). **Nästa steg: Jämför-blad (Lager-vyerna som PDF-blad)**, ev. installationslager.
+
 ### Trappor – sektion (2026-12-14, omstart)
 - `#/trappor` (`src/pages/Stairs.jsx`, `src/planner/stairSection.js`, record `space:stairs.sec`): **steg 1 = bara struktur, inga trappor**
   (ägaren ville börja om: "sätt dimensionerna först"). Tre block i planritningarnas x (mm): **Tillbyggnad** (2 420–6 599 ute, 3 599 inne: väggarna a15n + a16) · **Trapphall**

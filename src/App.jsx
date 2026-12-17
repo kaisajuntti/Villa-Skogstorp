@@ -13,6 +13,7 @@ import Login from "./pages/Login.jsx";
 import Floors from "./pages/Floors.jsx";
 import Expenses from "./pages/Expenses.jsx";
 import Stairs from "./pages/Stairs.jsx";
+import Drawings from "./pages/Drawings.jsx";
 import { ChangePassword, RecoverPassword } from "./pages/Account.jsx";
 
 // Tiny hash router: #/ · #/vaning/<kallare|plan1|plan2> · #/projekt · #/budget[/etapp2] · #/utgifter · #/konto · #/omrade/<id> · #/rum/<id>
@@ -22,6 +23,7 @@ function parseHash() {
   if (seg === "projekt") return { page: "projekt" };
   if (seg === "utgifter") return { page: "utgifter" };
   if (seg === "trappor") return { page: "trappor" };
+  if (seg === "byggunderlag") return { page: "byggunderlag" };
   if (seg === "konto") return { page: "konto" };
   if (seg === "budget") return { page: "budget", id: id === "etapp2" ? "budget2" : "budget" };
   if (seg === "vaning") return { page: "vaning", id: id || "plan1" };
@@ -79,6 +81,7 @@ function AppInner() {
         <a className={"navlink" + (route.page === "projekt" ? " active" : "")} href="#/projekt">Projekt</a>
         <a className={"navlink" + (route.page === "budget" ? " active" : "")} href="#/budget">Budget</a>
         <a className={"navlink" + (route.page === "utgifter" ? " active" : "")} href="#/utgifter">Utgifter</a>
+        <a className={"navlink" + (route.page === "byggunderlag" ? " active" : "")} href="#/byggunderlag">Byggunderlag</a>
         <a className={"navlink" + (route.page === "trappor" ? " active" : "")} href="#/trappor">Trappor</a>
         <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 }}>
           {!canEdit() && <span className="zonechip" title="Ditt konto har bara läsbehörighet">Skrivskyddad</span>}
@@ -96,6 +99,7 @@ function AppInner() {
         {route.page === "budget" && <Budget key={route.id} id={route.id} />}
         {route.page === "utgifter" && <Expenses />}
         {route.page === "trappor" && <Stairs />}
+        {route.page === "byggunderlag" && <Drawings />}
         {route.page === "konto" && <ChangePassword />}
         {route.page === "omrade" && <Zone zoneId={route.id} roomsApi={roomsApi} />}
         {route.page === "rum" && <Room roomId={route.id} roomsApi={roomsApi} />}

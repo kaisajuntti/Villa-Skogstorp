@@ -60,7 +60,7 @@ export function useFloorPlan(planId) {
 export function cropPlan(plan, areaIds) {
   if (!plan?.room || !areaIds?.length) return null;
   const grid = areaGrid(plan.room, plan.walls || []), ids = new Set(areaIds);
-  const regs = [...new Set((plan.areas || []).filter((a) => ids.has(a.id)).map((a) => regionAt(grid, a.x, a.y)).filter((r) => r >= 0))];
+  const regs = [...new Set((plan.areas || []).filter((a) => ids.has(a.id)).flatMap((a) => [a, ...(a.extra || [])]).map((a) => regionAt(grid, a.x, a.y)).filter((r) => r >= 0))];
   if (!regs.length) return null;
   const rects = regionRects(grid, regs, 0);
   const inside = (x, y, pad = 0) => rects.some((r) => x >= r[0] - pad && x <= r[2] + pad && y >= r[1] - pad && y <= r[3] + pad);

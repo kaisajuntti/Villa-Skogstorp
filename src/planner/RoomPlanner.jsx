@@ -319,7 +319,7 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
   const focusRects = useMemo(() => {
     if (!focusKey || !grid) return null;
     const ids = new Set(focusKey.split(","));
-    const regs = [...new Set(areas.filter((a) => ids.has(a.id)).map((a) => regionAt(grid, a.x, a.y)).filter((r) => r >= 0))];
+    const regs = [...new Set(areas.filter((a) => ids.has(a.id)).flatMap((a) => [a, ...(a.extra || [])]).map((a) => regionAt(grid, a.x, a.y)).filter((r) => r >= 0))];
     return regs.length ? regionRects(grid, regs, 0) : null;
   }, [focusKey, grid, areas]);
   const focused = !!(focusRects && focusOn);

@@ -10,6 +10,7 @@ import { pdfPlanArgs } from "../floorRooms.js";
 import { signedDocUrl } from "../photos.js";
 import { buildPlanSvg } from "./planSvg.js";
 import { LAYERS, isTopic, layerQuestions, layerPins, layerOf, hasLayer, systemsUsed, kindsUsed, ventFlowRows, layerRoomRows, itemText, fmtLs, fmtNum } from "./inst.js";
+import { windowSchedule, fmtN } from "./windows.js";
 import { newDoc, safe, hexToRgb, loadImg, svgToJpeg, fetchDataUrl } from "./pdf.js";
 import { computeBudget, BUILDS, matLines, lineAmt, est, parseNum, PARTS, WHO } from "../budgetCalc.js";
 
@@ -752,6 +753,20 @@ async function renderFloors(W, P, n, title, floorsRec, rooms, progress) {
       const name = (g.floor ? g.floor.title + " · " : "") + short(r.name);
       await renderRoom(W, d, name, (ropt[r.id]?.detail || "full") === "full", opt.inspo !== false, title);
       firstOnPage = false;
+    }
+  }
+  // fönsterförteckning (live ur planerna)
+  const wf = [];
+  for (const f of floors) { if (!f.plan) continue; const { plan } = await loadPlanForPrint(f.plan); if (plan?.room) wf.push({ title: f.title, plan }); }
+  if (wf.length) {
+    const sc = windowSchedule(wf);
+    if (sc.rows.some((r) => r.total)) {
+      W.crumb = "Villa Skogstorp · " + title; W.newPage("p");
+      W.h2("Fönsterförteckning", "nya fönster i tillbyggnaden");
+      W.note("Karmyttermått B × H (mm) enligt beställningen. Trippelfönstret F5 ritas som tre fönster à 500 men räknas som ett. F-koden står vid varje fönster i planritningarna.");
+      W.table([{ label: "Typ", w: 14 }, { label: "Fönster" }, { label: "B × H", w: 26 }, ...wf.map((f) => ({ label: f.title.replace(/^Plan /, "Plan "), w: 22, align: "right" })), { label: "Totalt", w: 18, align: "right" }],
+        [...sc.rows.filter((r) => r.total).map((r) => [r.code, r.type.luft + (r.type.note ? " · " + r.type.note : ""), `${r.type.B} x ${r.type.H}`, ...r.per.map((v) => (v ? fmtN(v) : "-")), fmtN(r.total)]),
+          ["", "Summa", "", ...wf.map((_, i) => fmtN(sc.rows.reduce((s, r) => s + r.per[i], 0))), fmtN(sc.rows.reduce((s, r) => s + r.total, 0))]], { size: 9 });
     }
   }
   return true;

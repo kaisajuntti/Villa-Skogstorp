@@ -354,6 +354,16 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
 - `window.prompt` fungerar inte på iOS → `src/ask.jsx` (`ask()`); fokusläget skonar hela väggtjockleken (`focusWallPieces`).
 - Rum-id i källaren: bastu = `a3`, dusch/WC = `a5` (virtuella rum har egen space-post – byt inte id). KPR (a7/a27) borttagen av ägaren 2026-12-14.
 
+- **Fönster F1–F7 + fönsterförteckning (2026-12-17)**: de 22 nya fönstren i tillbyggnaden (Snickarglädje, karmyttermått B × H):
+  F1 4-luft 1 150 × 1 750 (7) · F2 2-luft 1 150 × 600 (4, låga, plan 2) · F3 1-luft 874 × 1 760 (6, trapphuset, norra väggen, 3 + 3) ·
+  F4 2-luft 600 × 1 735 (1, plan 1 hörnet mot gästrummet) · F5 trippel 1 500 × 950 (1, norra gaveln plan 2 – ritas som **3 öppningar à 500**,
+  räknas som 1: `FTYPES.F5.parts` = 3) · F6 1-luft 500 × 650 (2, norra gaveln plan 1) · F7 halvmåne 1 589 × 965 (1, källaren). Fördelning: K 1 ·
+  P1 12 (F1 ×6, F4, F6 ×2, F3 ×3) · P2 9 (F1, F2 ×4, F5, F3 ×3). Öppningen har fältet **`fk`** ("F1"…), bredden = beställd karmbredd
+  (F3 beställd 874 – arkitektens ritning visade ~925, vi följer beställningen). Typtabellen (B × H, antal delar) = `src/planner/windows.js`
+  (`FTYPES`, `windowSchedule`); i planern: markerat fönster → väljare "F-kod …" (sätter fk + bredd), koden skrivs vid fönstret (planern + PDF).
+  **Fönsterförteckning** (`WindowSchedule.jsx`, live per plan) längst ner på Våningar + som sista sida i avsnittet Våningar & utrymmen i projekt-PDF:en.
+  Fönsterhöjd/bröstning lagras inte per öppning (bara karmmåttet i typtabellen). **Väggtjocklek plan 1/2 = 314 mm bekräftad av ägaren (2026-12-17).**
+
 ### Trappor – sektion (2026-12-14, omstart)
 - `#/trappor` (`src/pages/Stairs.jsx`, `src/planner/stairSection.js`, record `space:stairs.sec`): **steg 1 = bara struktur, inga trappor**
   (ägaren ville börja om: "sätt dimensionerna först"). Tre block i planritningarnas x (mm): **Tillbyggnad** (2 420–6 599 ute, 3 599 inne: väggarna a15n + a16) · **Trapphall**

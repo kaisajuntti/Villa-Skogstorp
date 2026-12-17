@@ -16,6 +16,7 @@ import { LAYERS, LAYER_KEYS, layerOf, layerPins } from "../planner/inst.js";
 import VentTable from "../components/VentTable.jsx";
 import FloorLayers from "./FloorLayers.jsx";
 import InstTable, { InstLegend } from "../components/InstTable.jsx";
+import WindowSchedule from "../components/WindowSchedule.jsx";
 
 const short = (name) => (name || "").replace(/^(K|P1|P2)\s*·\s*/, "");
 const centroid = (poly) => {
@@ -187,6 +188,7 @@ export default function Floors({ floorId, rooms }) {
         : live
         ? <LivePlan key={floor.plan} planId={floor.plan} rooms={rooms} floor={floor} />
         : <ArchView floor={floor} floors={floors} rooms={rooms} source={space.source} />}
+      {!layers && <WindowSchedule />}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { uploadPhoto, deletePhoto } from "../photos.js";
 import { useSpace } from "../state.js";
 import { LAYERS, LAYER_KEYS, kindDef, sysColor, instSvg, layerPins, layerQuestions, layerHit, ptRadius, LINE_W } from "./inst.js";
 import { buildPlanSvg, itemLabel, coveredItemIds, stairLines } from "./planSvg.js";
+import { FTYPES, FCODES, partWidth } from "./windows.js";
 import { snapCandidates as featurePoints, faceSnap, resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, AREA_KINDS, fmtM2, regionAt, regionRects, focusWallPieces, edgeMagnet, wallAxis, wallClear, wallSetCentre, wallDragCentre, wallPtDrag, wallWidthLabels, BEF, befDefsSvg, befOverlay } from "./geom.js";
 
 // Ported from kok-planner-v2 (Claude artifact) — behavior parity.
@@ -1138,6 +1139,11 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
       const m2 = pt(g.A, g.along, o.pos + o.len, g.inward, emid);
       els.push(<line key="w" x1={c1[0]} y1={c1[1]} x2={m2[0]} y2={m2[1]} stroke={ink} strokeWidth="70" strokeLinecap="butt" />);
       els.push(<line key="wl" x1={c1[0]} y1={c1[1]} x2={m2[0]} y2={m2[1]} stroke={paper} strokeWidth="22" strokeLinecap="butt" />);
+      if (o.fk) {
+        const q = pt(g.A, g.along, o.pos + o.len / 2, g.inward, g.e1 + 105);
+        let a = Math.atan2(g.along[1], g.along[0]) * 180 / Math.PI; if (a > 90) a -= 180; else if (a <= -90) a += 180;
+        els.push(<text key="fk" x={q[0]} y={q[1]} fontSize="90" fontWeight="700" textAnchor="middle" dominantBaseline="central" fill={ink} transform={`rotate(${a} ${q[0]} ${q[1]})`} style={{ fontFamily: mono, pointerEvents: "none" }}>{o.fk}</text>);
+      }
     } else if (o.kind === "skjut") {
       // Sliding door: jambs + the leaf (closed, solid) along one face of the wall and its open
       // position (dashed) slid past the opening – `flip` = slides the other way, `out` = other face,
@@ -1891,6 +1897,13 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
                 style={{ ...btn, padding: "7px 8px" }} title="Typ av öppning">
                 {Object.entries(OPEN_DEFS).map(([k, d]) => <option key={k} value={k}>{d.label}</option>)}
               </select>
+              {selOp.kind === "fonster" && (
+                <select value={selOp.fk || ""} style={{ ...btn, padding: "7px 8px" }} title="Fönstertyp enligt beställningen (sätter bredden)"
+                  onChange={(e) => { const fk = e.target.value || undefined; updOp((o) => { const w = fk ? partWidth(fk) : null; const g = openGeom(o); return { ...o, fk, ...(w && g ? { len: w, pos: clamp(Math.round((o.pos + o.len / 2 - w / 2) * 10) / 10, 0, g.L - w) } : {}) }; }); }}>
+                  <option value="">F-kod …</option>
+                  {FCODES.map((c) => <option key={c} value={c}>{c} · {FTYPES[c].B} × {FTYPES[c].H}</option>)}
+                </select>
+              )}
               {(selOp.kind === "dorr" || selOp.kind === "skjut") && <button style={btn} onClick={() => updOp((o) => ({ ...o, flip: !o.flip }))}>↔ {selOp.kind === "skjut" ? "Skjuts åt andra hållet" : "Vänd sida"}</button>}
               {selOp.kind === "skjut" && <button style={selOp.ficka ? btnOn : btn} onClick={() => updOp((o) => ({ ...o, ficka: !o.ficka || undefined }))}>Ficka i väggen</button>}
               {selOp.kind === "skjut" && !selOp.ficka && <button style={btn} onClick={() => updOp((o) => ({ ...o, out: !o.out }))}>⇅ Andra väggsidan</button>}

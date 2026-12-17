@@ -71,6 +71,11 @@ function openingEls(o, room, walls) {
     const m2 = pt(g.A, g.along, o.pos + o.len, g.inward, emid);
     s += `<line x1="${c1[0]}" y1="${c1[1]}" x2="${m2[0]}" y2="${m2[1]}" stroke="${ink}" stroke-width="70" stroke-linecap="butt"/>`;
     s += `<line x1="${c1[0]}" y1="${c1[1]}" x2="${m2[0]}" y2="${m2[1]}" stroke="${paper}" stroke-width="22" stroke-linecap="butt"/>`;
+    if (o.fk) {
+      const q = pt(g.A, g.along, o.pos + o.len / 2, g.inward, g.e1 + 105);
+      let a = Math.atan2(g.along[1], g.along[0]) * 180 / Math.PI; if (a > 90) a -= 180; else if (a <= -90) a += 180;
+      s += `<text x="${q[0]}" y="${q[1]}" font-size="90" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="${ink}" transform="rotate(${a} ${q[0]} ${q[1]})" style="font-family:ui-monospace,monospace">${o.fk}</text>`;
+    }
   } else if (o.kind === "skjut") {
     // sliding door: jambs, leaf along one face (solid) and its open position (dashed); see RoomPlanner
     for (const p of [o.pos, o.pos + o.len]) {

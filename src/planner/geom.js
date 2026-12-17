@@ -467,6 +467,18 @@ export function areaSummary(grid, areas) {
     byArea[ar.id] = regArea[r] / 1e6;
     if (!kindOf.has(r)) { const k = ar.kind || "boa"; kindOf.set(r, k); rooms[k] += regArea[r] / 1e6; }
   }
+  // `extra: [{x,y}]` on a label = further closed spaces that belong to the same room (e.g. a pantry behind a door):
+  // their m² are added to the label and counted with its kind
+  for (const ar of areas) {
+    if (!ar.extra?.length || byArea[ar.id] == null) continue;
+    const k = ar.kind || "boa";
+    for (const e of ar.extra) {
+      if (e.x <= X[0] || e.x >= X[nx] || e.y <= Y[0] || e.y >= Y[ny]) continue;
+      const r2 = reg[find(Y, e.y) * nx + find(X, e.x)];
+      if (r2 < 0 || regOut[r2] || kindOf.has(r2)) continue;
+      kindOf.set(r2, k); rooms[k] += regArea[r2] / 1e6; byArea[ar.id] += regArea[r2] / 1e6;
+    }
+  }
   for (const [ra, rb, a] of wallCells) {
     const ka = kindOf.get(ra), kb = kindOf.get(rb);
     if (!ka || !kb || ka === "ute" || kb === "ute") continue; // towards the outside / an unlabelled space: measured to the inside face

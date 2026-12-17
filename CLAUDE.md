@@ -364,6 +364,16 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
   **Fönsterförteckning** (`WindowSchedule.jsx`, live per plan) längst ner på Våningar + som sista sida i avsnittet Våningar & utrymmen i projekt-PDF:en.
   Fönsterhöjd/bröstning lagras inte per öppning (bara karmmåttet i typtabellen). **Väggtjocklek plan 1/2 = 314 mm bekräftad av ägaren (2026-12-17).**
 
+- **Rumsindelning efter granskning (2026-12-17)** – matsal = samma rum som vardagsrum (etikett/rum `a10` borttagen, rumsgränsen `s3` y 11 515
+  borttagen, utrymmet "P1 · Vardagsrum & matsal" pekar på `a9`); **Kök ≠ matsal**: ny rumsgräns `s4` x 13 436 (y 12 040–13 810) i köksväggens
+  öppning. **Skafferi = del av köket**: etikettfältet **`extra: [{x,y}]`** (areaSummary i geom.js) lägger till andra slutna utrymmen
+  (skafferiet bakom dörren) på etiketten – m² och BOA/BIA räknas med etikettens art; fokus/beskärning (`focusRects`, `cropPlan`) tar med dem.
+  P1: Kök 22,04 m² (inkl. skafferi 1,28), Vardagsrum/matsal 42,09, BOA oförändrat 136,0. **P2**: Hall räknar in **avsats + trappan** (så räknar man
+  "på riktigt"): rumsgränsen `s1` kortad till y 6 317, ny `s4` längs trappans norrkant (x 4 104–8 510, y 6 317), `s3` (x 4 194, y 7 382–8 100)
+  skiljer Hall från Allrum → Hall 9,42 · Allrum/TV 26,57 · Trapphall (ej, öppet bjälklag) 5,67 · BOA P2 109,0.
+  Granskningsrättningar samma dag: P1 östväggen rak (a40 17 137, a38 17 192, a6/a20 ändar), köksväggen a13 rak x 13 436, P2 västvägg w2 x 344
+  (sovrummet 3 600), wAW rak 4 194, glapp ≤ 7 mm stängda, kvarglömd etikett + 3 döda mått borttagna.
+
 ### Trappor – sektion (2026-12-14, omstart)
 - `#/trappor` (`src/pages/Stairs.jsx`, `src/planner/stairSection.js`, record `space:stairs.sec`): **steg 1 = bara struktur, inga trappor**
   (ägaren ville börja om: "sätt dimensionerna först"). Tre block i planritningarnas x (mm): **Tillbyggnad** (2 420–6 599 ute, 3 599 inne: väggarna a15n + a16) · **Trapphall**

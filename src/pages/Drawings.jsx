@@ -6,6 +6,7 @@ import { useFloorPlans } from "../components/InstSection.jsx";
 import { SHEET_DEFAULTS } from "../planner/drawingsPdf.js";
 
 const OPTS = [["bg", "Bakgrundsbild (arkitektens ritning)"], ["dims", "Mått"], ["wallw", "Väggbredd (mm)"], ["areas", "Rum med m² + BOA/BIA"], ["items", "Objekt / inredning"], ["stairs", "Trappor"]];
+const SCALES = ["", "200", "150", "100", "75", "50"];
 const uid = () => Math.random().toString(36).slice(2, 9);
 const ta = { width: "100%", boxSizing: "border-box", fontSize: 14, padding: 8, border: "1.5px solid var(--ink)", borderRadius: 8, fontFamily: "inherit" };
 
@@ -77,6 +78,14 @@ export default function Drawings() {
             <select disabled={!ed} value={s.orient || "auto"} onChange={(e) => setSheet(s.id, { orient: e.target.value })} style={{ ...ta, width: "auto", padding: 6 }}>
               <option value="auto">Papper: auto</option><option value="l">Liggande</option><option value="p">Stående</option>
             </select>
+            <select disabled={!ed} value={SCALES.includes(String(s.scale)) ? String(s.scale) : s.scale ? "own" : ""} onChange={(e) => setSheet(s.id, { scale: e.target.value === "own" ? "100" : e.target.value })} style={{ ...ta, width: "auto", padding: 6 }} title="Skala. Ryms inte ritningen på ett A4 följer den i äkta skala delad på flera sidor.">
+              <option value="">Skala: passa till sida</option>
+              {SCALES.filter(Boolean).map((v) => <option key={v} value={v}>1:{v}</option>)}
+              <option value="own">Egen skala …</option>
+            </select>
+            {s.scale && !SCALES.includes(String(s.scale)) && (
+              <span style={{ fontSize: 13 }}>1:<input type="number" min="10" max="1000" step="1" disabled={!ed} value={s.scale} onChange={(e) => setSheet(s.id, { scale: e.target.value })} style={{ ...ta, width: 70, padding: 5 }} /></span>
+            )}
             <button className="btn small" disabled={!ed || i === 0} onClick={() => move(i, -1)}>↑</button>
             <button className="btn small" disabled={!ed || i === sheets.length - 1} onClick={() => move(i, 1)}>↓</button>
             <button className="btn small" disabled={!!busy} onClick={() => make([s.id])}>⬇ Bara detta</button>

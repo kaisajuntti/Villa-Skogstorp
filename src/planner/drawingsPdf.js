@@ -4,6 +4,7 @@ import { loadPlanForPrint } from "../state.js";
 import { buildPlanSvg } from "./planSvg.js";
 import { areaGrid, areaSummary, areaLegend } from "./geom.js";
 import { normSection, sectionSvg } from "./stairSection.js";
+import { siteSvg, fitView } from "./siteSvg.js";
 import { newDoc, safe, svgToJpeg, loadImg } from "./pdf.js";
 
 export const SHEET_DEFAULTS = { bg: false, dims: true, wallw: true, areas: true, items: true, stairs: true };
@@ -13,6 +14,14 @@ const isStair = (it) => it.stair || /^trappa/.test(it.id || "");
 
 // Rasterise one sheet's plan. Returns { data, ratio, vbw } (vbw = drawing width in mm of the building).
 async function sheetImage(sheet, px = 2600, legendOn = true) {
+  if (sheet.kind === "site") { // tomtplanen (space:tomt) – passa-till-sida, "Skala ca 1:xx" beräknas av bladet
+    const { space, bgImg } = await loadPlanForPrint("tomt");
+    const o = { bg: false, dims: true, ...(sheet.opts || {}) };
+    const r0 = { shapes: [], dims: [], north: 0, ...space }, r1 = { ...r0, dims: o.dims ? r0.dims : [] };
+    const vb = fitView(r1, null, 3500);
+    const r = await svgToJpeg(siteSvg(r1, vb), px + 600, o.bg && bgImg ? bgImg : null, o.bg ? r0.bg : null);
+    return { data: r.dataUrl, ratio: r.ratio, vbw: vb[2], legend: [] };
+  }
   if (sheet.kind === "stairs") { // trappsektionen (space:stairs) – alltid passa-till-sida
     const { space } = await loadPlanForPrint("stairs");
     const svg = sectionSvg(normSection(space?.sec || {}), space?.mirror !== false, { date: new Date().toLocaleDateString("sv-SE") });
@@ -66,7 +75,7 @@ export async function buildDrawingsPdf({ rec, ids = null, onProgress }) {
   let n = 0;
   for (const s of sheets) {
     n++; onProgress?.(s.title || "Blad " + n);
-    const scn = s.kind !== "stairs" && parseFloat(s.scale) > 0 ? parseFloat(s.scale) : 0;
+    const scn = !s.kind && parseFloat(s.scale) > 0 ? parseFloat(s.scale) : 0;
     const img = await sheetImage(s, 2600, !scn); // fixed scale: the m² box is drawn as text beside/below instead
     const qs = (s.questions || []).filter((q) => q.text?.trim());
     const blocks = [];

@@ -39,6 +39,7 @@ Live URL: `https://kaisajuntti.github.io/Villa-Skogstorp/`.
 #/                  Översikt — clickable situationsplan snippet + zone legend
 #/projekt           Project-level: dokument, färgschema, anteckningar, export/import
 #/vaning/<id>       Våningar — kallare | plan1 | plan2: live floor plan (+ installation layers), clickable rooms; architect plan as option
+#/tomt              Tomtplanerare — karta (riktiga mått) + ytor/linjer/objekt/mått, space:tomt
 #/budget            Budget & tidsplan — Etapp 1 (huset, till inflytt), space:budget
 #/budget/etapp2     Budget & tidsplan — Etapp 2 (efter inflytt), space:budget2
 #/omrade/<zoneId>   Zone: description + room list (add/rename/delete rooms)
@@ -386,6 +387,22 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
   **äkta-skala-sidor delade över flera A4** (10 mm överlapp, "del n/N, rad/kolumn"). Ryms ritningen men inte texten under den hamnar kommentarerna på en egen sida.
   **Trappsektion som blad (2026-12-17):** knappen "+ Trappsektion" lägger till ett blad `{kind:"stairs"}` – `sheetImage` ritar `sectionSvg` från `space:stairs` (passa-till-sida på A4, liggande via auto, kommentarer/frågor som vanligt; ingen skala/objektval).
   **Nästa steg: Jämför-blad (Lager-vyerna som PDF-blad)**, ev. installationslager.
+
+### Tomtplanerare (2026-12-20)
+- `#/tomt` (`src/pages/Site.jsx`, nav "Tomt"; ritning `src/planner/siteSvg.js`, delad av sidan och PDF-bladet). Record **`space:tomt`** =
+  `{ bg:{x,y,wmm,opacity,visible,rot}, north:deg, shapes:[…], dims:[{id,a,b,off,text?}] }`, kartan i **`vs:v1:bg:tomt`** (privat, via login; första kartan
+  = ägarens "Skogstorp · måttsatt arbetskarta", skalstock 5 m = 95 px → 52,63 mm/px, norr −9°). **Allt i mm, riktiga mått**, y nedåt; kartan kalibreras med
+  📏 Kalibrera (två punkter + verkligt avstånd i m skalar kartan, ritade objekt ligger kvar) och flyttas med 🗺 Flytta karta.
+- `shapes[]` (ritordning = array, ⇡ Fram/⇣ Bak): **poly** (ytor + byggnader: gräsmatta, skog, grus, plattor, rabatt, vatten, asfalt/väg, gårdsplan, berg, befintligt
+  hus, tillbyggnad (snedstreck), ny byggnad (teal), terrass, egen), **line** (`w` mm eller std per typ; gång, stenmur (vita stenar), mur, staket, häck, kantsten,
+  dike, ledning, tomt-/arbetsgräns; `closed`), **pt** (träd `kr` krondiameter + `d` stam, buske, stolpe, sten (ellips), byggnad/terrass/yta som rektangel med `pw`×`ph`×`rot`),
+  **text**. Typerna = `POLY_KINDS/LINE_KINDS/PT_KINDS` i siteSvg.js (lägg till nya där). Valfri `fill` (egen färg), `name` + `showName`, poly `showArea` (m²).
+- Verktyg: Välj (dra kropp/hörn, mittpunktshandtag lägger till hörn, ↻ vinkelhandtag, storleks-/kronhandtag, exakta fält X/Y/B/D/vinkel/krona/bredd), Yta, Linje
+  (tryck hörn, tryck första/sista punkten eller ✓ Klar), Objekt (tryck för att placera), Mått (sparas, text tom = uppmätt längd, "ca 10,9 m" = egen text), Text.
+  Fäst = till andra former hörn (≤ 11 px) annars 100 mm. Ångra (≈ 80 steg, per session), pinch/hjul-zoom, pan. Sparas bara efter riktig ändring (debounce 600 ms),
+  VersionHistory i "Karta, norr & historik". Seedad 2026-12-20 från kartan (hus, tillbyggnad, garage, friggebod, terrass, stenmurar, träd Ek/Bok, Stor sten, väg,
+  arbetsgräns, de 7 måtten) – **positionerna är avlästa från bilden (±1–2 m) → justera i appen**; "Grön yta" vid terrassen och "Sten / häll" är gissade namn.
+- PDF: Byggunderlag → **+ Tomtplan** (blad `{kind:"site", opts:{bg,dims}}`, passa-till-sida A4 med "Skala ca 1:xx") och ⬇ PDF på sidan.
 
 ### Trappor – sektion (2026-12-14, omstart)
 - `#/trappor` (`src/pages/Stairs.jsx`, `src/planner/stairSection.js`, record `space:stairs.sec`): **steg 1 = bara struktur, inga trappor**

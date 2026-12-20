@@ -14,6 +14,7 @@ import Floors from "./pages/Floors.jsx";
 import Expenses from "./pages/Expenses.jsx";
 import Stairs from "./pages/Stairs.jsx";
 import Drawings from "./pages/Drawings.jsx";
+import Site from "./pages/Site.jsx";
 import { ChangePassword, RecoverPassword } from "./pages/Account.jsx";
 
 // Tiny hash router: #/ · #/vaning/<kallare|plan1|plan2> · #/projekt · #/budget[/etapp2] · #/utgifter · #/konto · #/omrade/<id> · #/rum/<id>
@@ -24,6 +25,7 @@ function parseHash() {
   if (seg === "utgifter") return { page: "utgifter" };
   if (seg === "trappor") return { page: "trappor" };
   if (seg === "byggunderlag") return { page: "byggunderlag" };
+  if (seg === "tomt") return { page: "tomt" };
   if (seg === "konto") return { page: "konto" };
   if (seg === "budget") return { page: "budget", id: id === "etapp2" ? "budget2" : "budget" };
   if (seg === "vaning") return { page: "vaning", id: id || "plan1" };
@@ -70,7 +72,7 @@ function AppInner() {
     };
   }, []);
 
-  const isRoom = route.page === "rum";
+  const isRoom = route.page === "rum" || route.page === "tomt";
 
   return (
     <div className="app">
@@ -82,6 +84,7 @@ function AppInner() {
         <a className={"navlink" + (route.page === "budget" ? " active" : "")} href="#/budget">Budget</a>
         <a className={"navlink" + (route.page === "utgifter" ? " active" : "")} href="#/utgifter">Utgifter</a>
         <a className={"navlink" + (route.page === "byggunderlag" ? " active" : "")} href="#/byggunderlag">Byggunderlag</a>
+        <a className={"navlink" + (route.page === "tomt" ? " active" : "")} href="#/tomt">Tomt</a>
         <a className={"navlink" + (route.page === "trappor" ? " active" : "")} href="#/trappor">Trappor</a>
         <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 }}>
           {!canEdit() && <span className="zonechip" title="Ditt konto har bara läsbehörighet">Skrivskyddad</span>}
@@ -99,6 +102,7 @@ function AppInner() {
         {route.page === "budget" && <Budget key={route.id} id={route.id} />}
         {route.page === "utgifter" && <Expenses />}
         {route.page === "trappor" && <Stairs />}
+        {route.page === "tomt" && <Site />}
         {route.page === "byggunderlag" && <Drawings />}
         {route.page === "konto" && <ChangePassword />}
         {route.page === "omrade" && <Zone zoneId={route.id} roomsApi={roomsApi} />}

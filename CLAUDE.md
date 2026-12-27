@@ -582,6 +582,9 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
 - **Ventilations- och elritningarna borttagna (ägaren 2026-12-27)**: `vent*`/`el*`-listorna tömda i planerna och frågornas markeringar borttagna –
   planeras om ordentligt med VVS/elektriker, **rita inte in förslag på egen hand**. Vatten/avlopp och Värme ligger kvar. Frågor och beslut finns kvar som
   text. Elcentralens plats (litet städ plan 1 eller teknikrummet) är pausad av ägaren.
+- **Inventarier i budgeten (ägaren 2026-12-27)**: allt som Pelle ska montera ligger med (vitvaror, garderober, porslin, fasta hyllor …) även när
+  ägaren köper det; lösa möbler (sängar, skrivbord, pallar) är inte med. **Garderober = IKEA** (platsbyggt uppgivet). Skjutdörrar till vinkällaren. De två
+  smala enheterna 2 000 × 250 mm mellan gym och vinkällare = **2 trappsteg** (befintlig källare ligger högre). Beloppen skärps när offerter/val kommer.
 - **Status gjort/kvar (2026-12-27)**: radfält `status` = `Pågår` | `Klar` (saknas = Kvar) och för Pågår valfritt `left` (kr kvar exkl. moms,
   tomt = hela raden räknas som kvar). `statusOf/leftOf/progressOf` i `budgetCalc.js`; en fas är Klar när alla dess rader är det. Budget visar
   GJORT/KVAR-rutan (**planens** belopp, inte fakturerat), statusmärke per fas, gröna klara faser + idag-linje i Gantt och "Dölj klara"; projekt-PDF:en har

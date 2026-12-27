@@ -1949,6 +1949,11 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
                 <button style={inInventory(selIt) ? btnOn : btn} title="Av = objektet visas bara på kartan, inte i inventarielistan"
                   onClick={() => updIt((i) => ({ ...i, noinv: inInventory(i) }))}>{inInventory(selIt) ? "☑" : "☐"} I inventarielistan</button>
                 {inInventory(selIt) && (
+                  <input key={"price" + selIt.id} type="text" inputMode="decimal" placeholder="Pris (kr)" value={selIt.price || ""} onFocus={pushUndo}
+                    onChange={(e) => { const price = e.target.value, id = selIt.id; markEdited(); setItems((a) => a.map((i) => (i.id === id ? { ...i, price } : i))); }}
+                    style={{ width: 110, fontSize: 16, padding: "7px 8px", border: `1.5px solid ${ink}`, borderRadius: 8 }} />
+                )}
+                {inInventory(selIt) && (
                   <textarea key={"desc" + selIt.id} placeholder="Beskrivning – kommer med i inventarielistan i PDF:en"
                     value={itemDesc(selIt, spaceInv[selIt.id])} rows={Math.min(4, Math.max(1, itemDesc(selIt, spaceInv[selIt.id]).split("\n").length))}
                     onFocus={pushUndo}

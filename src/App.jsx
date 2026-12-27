@@ -15,6 +15,7 @@ import Expenses from "./pages/Expenses.jsx";
 import Stairs from "./pages/Stairs.jsx";
 import Drawings from "./pages/Drawings.jsx";
 import Site from "./pages/Site.jsx";
+import Inventory from "./pages/Inventory.jsx";
 import { ChangePassword, RecoverPassword } from "./pages/Account.jsx";
 
 // Tiny hash router: #/ · #/vaning/<kallare|plan1|plan2> · #/projekt · #/budget[/etapp2] · #/utgifter · #/konto · #/omrade/<id> · #/rum/<id>
@@ -26,6 +27,7 @@ function parseHash() {
   if (seg === "trappor") return { page: "trappor" };
   if (seg === "byggunderlag") return { page: "byggunderlag" };
   if (seg === "tomt") return { page: "tomt" };
+  if (seg === "inventarier") return { page: "inventarier" };
   if (seg === "konto") return { page: "konto" };
   if (seg === "budget") return { page: "budget", id: id === "etapp2" ? "budget2" : "budget" };
   if (seg === "vaning") return { page: "vaning", id: id || "plan1" };
@@ -80,6 +82,7 @@ function AppInner() {
         <a className="brand" href="#/">VILLA SKOGSTORP</a>
         <a className={"navlink" + (route.page === "hem" ? " active" : "")} href="#/">Översikt</a>
         <a className={"navlink" + (route.page === "vaning" ? " active" : "")} href="#/vaning/plan1">Våningar</a>
+        <a className={"navlink" + (route.page === "inventarier" ? " active" : "")} href="#/inventarier">Inventarier</a>
         <a className={"navlink" + (route.page === "projekt" ? " active" : "")} href="#/projekt">Projekt</a>
         <a className={"navlink" + (route.page === "budget" ? " active" : "")} href="#/budget">Budget</a>
         <a className={"navlink" + (route.page === "utgifter" ? " active" : "")} href="#/utgifter">Utgifter</a>
@@ -99,6 +102,7 @@ function AppInner() {
         {route.page === "hem" && <Overview rooms={roomsApi.rooms} />}
         {route.page === "vaning" && <Floors floorId={route.id} rooms={roomsApi.rooms} />}
         {route.page === "projekt" && <Project />}
+        {route.page === "inventarier" && <Inventory />}
         {route.page === "budget" && <Budget key={route.id} id={route.id} />}
         {route.page === "utgifter" && <Expenses />}
         {route.page === "trappor" && <Stairs />}

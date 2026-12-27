@@ -3,7 +3,7 @@
 // (from buildPlanSvg) is rasterized to an image; comment photos are embedded; the
 // whole-project export adds a cover page and the colour scheme.
 import { jsPDF } from "jspdf";
-import { inventoryRows } from "./inventory.js";
+import { inventoryRows, fmtKr, priceSum } from "./inventory.js";
 
 const A4 = { w: 210, h: 297 };
 const M = 14;
@@ -342,11 +342,11 @@ export async function addRoomPages(doc, data, first) {
     for (const it of inv) {
       doc.setFont("helvetica", "normal"); doc.setFontSize(9);
       const lines = it.desc ? doc.splitTextToSize(it.desc, CW) : [];
-      room(8 + Math.min(lines.length, 3) * 4.2);
+      room(8 + Math.min(lines.length, 3) * 4.2 + 14);
       doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...INK);
       doc.text(it.name || "(namnlöst)", M, y);
       doc.setFont("helvetica", "normal"); doc.setTextColor(...MUTED); doc.setFontSize(9);
-      doc.text(`${it.w}×${it.h} mm`, A4.w - M, y, { align: "right" });
+      doc.text([`${it.w}×${it.h} mm`, fmtKr(it.price)].filter(Boolean).join("   ·   "), A4.w - M, y, { align: "right" });
       y += 4.8;
       for (const line of lines) {
         room(4.2);
@@ -354,8 +354,16 @@ export async function addRoomPages(doc, data, first) {
         doc.text(line, M, y); y += 4.2;
       }
       if (it.url) { room(4); doc.setFontSize(8.5); doc.setTextColor(...BLUE); doc.textWithLink(it.url, M, y, { url: it.url }); y += 4; }
-      doc.setDrawColor(...LINE); doc.setLineWidth(0.15); doc.line(M, y - 1.5, A4.w - M, y - 1.5);
-      y += 4;
+      // two ruled lines to write on by hand, then the divider
+      doc.setDrawColor(...LINE); doc.setLineWidth(0.15); doc.setLineDashPattern([0.6, 1.2], 0);
+      for (let k = 0; k < 2; k++) { y += 7; room(2); doc.line(M, y - 2, A4.w - M, y - 2); }
+      doc.setLineDashPattern([], 0);
+      doc.setDrawColor(...MUTED); doc.setLineWidth(0.3); doc.line(M, y, A4.w - M, y);
+      y += 6;
+    }
+    if (priceSum(inv)) {
+      room(8); doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor(...INK);
+      doc.text("Summa: " + fmtKr(priceSum(inv)), A4.w - M, y + 1, { align: "right" });
     }
   }
 

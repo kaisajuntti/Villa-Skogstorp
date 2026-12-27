@@ -49,7 +49,8 @@ export function useFloorPlan(planId) {
     if (!planId) return undefined;
     load();
     window.addEventListener("vs-sync", load);
-    return () => { alive = false; window.removeEventListener("vs-sync", load); };
+    window.addEventListener("vs-items", load);
+    return () => { alive = false; window.removeEventListener("vs-items", load); window.removeEventListener("vs-sync", load); };
   }, [planId]);
   return plan;
 }

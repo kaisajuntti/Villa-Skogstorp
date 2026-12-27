@@ -575,6 +575,11 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
   PDF summary ("Fördelning – byggdel × ansvarig"). **Linus** = måleri, snickerier (platsbyggt, invändiga foder/bänkar/
   sockel), fönster/dörrar, kök, vitvaror, kamin, badrumsinredning + material lines granitkeramik/kakel/trägolv/heltäckning.
   Seeded by Claude as a first proposal (owner adjusts per row). **Tapet is not in the budget yet.**
+- **Status gjort/kvar (2026-12-27)**: radfält `status` = `Pågår` | `Klar` (saknas = Kvar) och för Pågår valfritt `left` (kr kvar exkl. moms,
+  tomt = hela raden räknas som kvar). `statusOf/leftOf/progressOf` i `budgetCalc.js`; en fas är Klar när alla dess rader är det. Budget visar
+  GJORT/KVAR-rutan (**planens** belopp, inte fakturerat), statusmärke per fas, gröna klara faser + idag-linje i Gantt och "Dölj klara"; projekt-PDF:en har
+  statuskolumn, Gjort/Kvar och gröna klara faser. Klara rader räknas inte som oklara. Sockelplåten ligger i Stomme (monteras med syllen),
+  utvändiga källartrappan i Markarbeten 2. Fas 1 och 6 har kvar planerade slutdatum tills de verkliga är kända.
 - **Moms-växel (2026-10-14)**: "Exkl. moms / Inkl. moms" at the top of Budget (per device, `vs:v1:ui:moms`) multiplies every
   displayed amount by 1,25 (module-level `VAT` used by `kr`/`k0`); stored values and inputs are always exkl. moms. PDF option
   `pdf.budget.moms` ("Belopp inkl. moms" in Projekt → Arbetsplan & budget).

@@ -3,7 +3,7 @@ import { useSpace, useRooms } from "../state.js";
 import { spaceKey } from "../storage.js";
 import { canEdit } from "../config.js";
 import VersionHistory from "../components/VersionHistory.jsx";
-import { DELAR, delOrder, DEFAULT_RATES, LEGACY_TYP, parseNum, lineAmt, matLines, est, legacyH, addWorkdays, computeBudget, PARTS, PART_SHORT, WHO, whoOf } from "../budgetCalc.js";
+import { DELAR, delOrder, DEFAULT_RATES, LEGACY_TYP, parseNum, lineAmt, matLines, est, legacyH, addWorkdays, computeBudget, PARTS, PART_SHORT, WHO, whoOf, STATUSES, statusOf, leftOf, progressOf } from "../budgetCalc.js";
 
 // Budget lives in its own space record → syncs + versions like the rest.
 // Etapp 1 (huset, fram till inflytt) = space:budget · Etapp 2 (efter inflytt) = space:budget2.
@@ -29,6 +29,9 @@ const TYP_COLORS = ["#5A7A8C", "#8C6A3F", "#5E8C5A", "#9a4a3a", "#7A5A8C", "#3F7
 
 const cell = { padding: "4px 6px", fontSize: 12.5 };
 const OKLART_BG = "#FBF3E4";
+const GREEN = "#5f7f5a", GREEN_BG = "#EFF4EC", AMBER = "#a9772b";
+const ST_COLOR = { Klar: GREEN, "Pågår": AMBER, Kvar: "var(--muted)" };
+const stBadge = (st) => ({ display: "inline-block", fontSize: 9.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: st === "Klar" ? "#fff" : ST_COLOR[st], background: st === "Klar" ? GREEN : "transparent", border: "1px solid " + ST_COLOR[st], borderRadius: 4, padding: "0 5px", whiteSpace: "nowrap" });
 const TAG = { fontSize: 11, padding: "1px 5px", border: "1px solid var(--line)", borderRadius: 10, background: "#fff", fontFamily: "inherit", color: "var(--ink)", minHeight: 0 };
 const TAG_EMPTY = { borderColor: "#c9a08f", background: "#fbefe9" };
 const OKLART_TAG = { display: "inline-block", fontSize: 9.5, fontWeight: 700, letterSpacing: 0.5, color: "#9a4a3a", border: "1px solid #9a4a3a", borderRadius: 4, padding: "0 4px", marginBottom: 3 };
@@ -134,6 +137,7 @@ export default function Budget({ id = "budget" }) {
   const [space, update] = useSpace(id);
   const { rooms } = useRooms();
   const [groupBy, setGroupBy] = useState("phase");
+  const [hideDone, setHideDone] = useState(false);
   const [openMat, setOpenMat] = useState({}); // item id → material lines expanded
   const [moms, setMoms] = useState(() => { try { return localStorage.getItem("vs:v1:ui:moms") === "1"; } catch { return false; } });
   const setMomsPersist = (v) => { setMoms(v); try { localStorage.setItem("vs:v1:ui:moms", v ? "1" : "0"); } catch { /* ignore */ } };
@@ -200,7 +204,7 @@ export default function Budget({ id = "budget" }) {
   let sumCur = 0, sumHours = 0, sumOklart = 0; const byCat = {}; const byDel = {}; const byDelH = {}; const byBuild = {}; const byTypH = {};
   for (const it of items) {
     const c = current(it); sumCur += c;
-    if (it.oklart) sumOklart += c;
+    if (it.oklart && statusOf(it) !== "Klar") sumOklart += c;
     // Material = mängd × á-pris · Extern = UE/tjänst-belopp · Arbete = yrken × timmar (+ ev. gamla arbetsrader)
     byCat[legacyH(it) ? "Arbete" : "Material"] = (byCat[legacyH(it) ? "Arbete" : "Material"] || 0) + est(it);
     byCat["Extern"] = (byCat["Extern"] || 0) + extOf(it);
@@ -216,6 +220,9 @@ export default function Budget({ id = "budget" }) {
   // per-phase cost + labour hours (for the time plan)
   const phaseCost = {}; const phaseHrs = {};
   for (const it of items) { phaseCost[it.phaseId] = (phaseCost[it.phaseId] || 0) + current(it); phaseHrs[it.phaseId] = (phaseHrs[it.phaseId] || 0) + hoursOf(it); }
+  const prog = progressOf(items, current);
+  const phaseSt = (pid) => prog.phase[pid]?.status || "Kvar";
+  const rowBg = (it) => (statusOf(it) === "Klar" ? GREEN_BG : it.oklart ? OKLART_BG : undefined);
   const BUILDS = ["Huvudbostad", "Garage", "Friggebod", "Terrass", "Trädgård"];
 
   // ---- grouping ----
@@ -253,6 +260,8 @@ export default function Budget({ id = "budget" }) {
     if (orphan.length) groups.push({ key: "_o", label: "Ej tilldelad fas", preset: {}, items: orphan });
   }
 
+  if (hideDone) groups = groups.map((g) => ({ ...g, all: g.items.length, items: g.items.filter((it) => statusOf(it) !== "Klar") })).filter((g) => g.items.length || !g.all);
+
   // ---- gantt: per yrke + leveranser ----
   const dated = phases.filter((p) => p.start && p.end);
   // Each yrke works in a phase from its start for ceil(h / (bemanning × 7)) working days.
@@ -286,6 +295,8 @@ export default function Budget({ id = "budget" }) {
     }
   }
   const LABELW = 140;
+  const nowT = Date.now();
+  const nowPct = dated.length && nowT >= minT && nowT <= maxT ? ((nowT - minT) / span) * 100 : null;
 
   const NCOLS = 13 - ["phase", "ent"].filter((k) => k === groupBy).length - (ro ? 1 : 0);
 
@@ -326,11 +337,20 @@ export default function Budget({ id = "budget" }) {
   );
   const renderRow = (it) => (
     <Fragment key={it.id}>
-    <tr style={{ borderTop: "1px solid var(--line)", background: it.oklart ? OKLART_BG : undefined }}>
+    <tr style={{ borderTop: "1px solid var(--line)", background: rowBg(it) }}>
       <td style={{ ...td(), minWidth: 180, whiteSpace: "normal" }}>
-        {it.oklart && <span style={OKLART_TAG}>OKLART</span>}
+        {it.oklart && statusOf(it) !== "Klar" && <span style={OKLART_TAG}>OKLART</span>}
         {ro ? (it.desc || "—") : <AutoText value={it.desc} placeholder="Beskrivning" onChange={(v) => patchItem(it.id, { desc: v })} />}
-        <div style={{ display: "flex", gap: 4, alignItems: "center", marginTop: 3, fontSize: 11 }}>
+        <div style={{ display: "flex", gap: 4, alignItems: "center", marginTop: 3, fontSize: 11, flexWrap: "wrap" }}>
+          {ro ? <span style={stBadge(statusOf(it))}>{statusOf(it)}</span> : (
+            <select value={statusOf(it)} title="Status: kvar, pågår eller klar" onChange={(e) => patchItem(it.id, { status: e.target.value === "Kvar" ? undefined : e.target.value })}
+              style={{ ...TAG, fontWeight: 700, color: statusOf(it) === "Klar" ? "#fff" : ST_COLOR[statusOf(it)], borderColor: statusOf(it) === "Kvar" ? "var(--line)" : ST_COLOR[statusOf(it)], background: statusOf(it) === "Klar" ? GREEN : "#fff" }}>
+              {STATUSES.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+          )}
+          {statusOf(it) === "Pågår" && (ro ? <span style={{ color: AMBER }}>kvar {kr(leftOf(it, current(it)))}</span> : (
+            <label style={{ color: AMBER, whiteSpace: "nowrap" }} title="Hur mycket av posten som är kvar, kr exkl. moms. Tomt = hela posten räknas som kvar.">kvar <input type="text" inputMode="decimal" value={it.left ?? ""} placeholder="hela" onChange={(e) => patchItem(it.id, { left: e.target.value })} style={{ ...TAG, width: 58, textAlign: "right" }} /></label>
+          ))}
           {ro ? <span style={{ color: it.del ? "var(--ink)" : "var(--muted)" }}>{it.del || "—"}</span> : (
             <input type="text" list="budget-delar" value={it.del || ""} placeholder="+ del" title="Del/byggdel"
               onChange={(e) => patchItem(it.id, { del: e.target.value })} style={{ ...TAG, width: 86, ...(it.del ? {} : TAG_EMPTY) }} />
@@ -465,6 +485,16 @@ export default function Budget({ id = "budget" }) {
           <span>Extern (UE/tjänster): <span className="mono" style={{ color: "var(--ink)" }}>{kr(byCat["Extern"] || 0)}</span></span>
           <span>Arbete (egna hantverkare): <span className="mono" style={{ color: "var(--ink)" }}>{kr(byCat["Arbete"] || 0)}</span></span>
         </div>
+        {prog.any && sumCur > 0 && (
+          <div style={{ margin: "10px 0 4px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, fontSize: 13 }}>
+              <span style={{ color: GREEN, fontWeight: 700 }}>GJORT <span className="mono">{kr(prog.done)}</span> ({Math.round((prog.done / sumCur) * 100)} %)</span>
+              <span style={{ fontWeight: 700 }}>KVAR <span className="mono">{kr(prog.left)}</span></span>
+            </div>
+            <div style={{ height: 12, background: "var(--line)", borderRadius: 4, marginTop: 4, overflow: "hidden" }}><div style={{ width: (prog.done / sumCur) * 100 + "%", height: "100%", background: GREEN }} /></div>
+            <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 4 }}>Enligt planens belopp, inte fakturerat (se Utgifter). Faser: {["Klar", "Pågår", "Kvar"].map((x) => phases.filter((p) => phaseSt(p.id) === x).length + " " + x.toLowerCase()).join(" · ")}.</div>
+          </div>
+        )}
         {sumOklart !== 0 && (
           <div style={{ marginTop: 6, fontSize: 12.5, color: "#9a4a3a" }}>varav oklart: <span className="mono">{kr(sumOklart)}</span></div>
         )}
@@ -510,6 +540,7 @@ export default function Budget({ id = "budget" }) {
             <span className="mono" style={{ color: "var(--muted)", width: 16 }}>{i + 1}</span>
             {ro ? <div style={{ flex: "1 1 180px", fontWeight: 600 }}>{p.name}</div>
               : <input type="text" value={p.name} onChange={(e) => patchPhase(p.id, { name: e.target.value })} style={{ flex: "1 1 180px", fontWeight: 600 }} />}
+            {prog.any && <span style={{ ...stBadge(phaseSt(p.id)), minWidth: 44, textAlign: "center" }} title={"Gjort " + kr(prog.phase[p.id]?.done || 0) + " · kvar " + kr(prog.phase[p.id]?.left || 0)}>{phaseSt(p.id)}</span>}
             <span className="mono" style={{ fontSize: 11.5, color: "var(--muted)", whiteSpace: "nowrap", minWidth: 150, textAlign: "right" }}>
               {kr(phaseCost[p.id] || 0)}{phaseHrs[p.id] ? " · " + hFmt(phaseHrs[p.id]) : ""}
             </span>
@@ -547,7 +578,8 @@ export default function Budget({ id = "budget" }) {
                   <div key={p.id} style={{ display: "flex", alignItems: "center", height: 22 }}>
                     <div style={{ width: LABELW, fontSize: 11.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", paddingRight: 6 }}>{i + 1}. {p.name}</div>
                     <div style={{ position: "relative", flex: 1, height: 12, background: "var(--line)", borderRadius: 4 }}>
-                      {has && <div title={p.start + " – " + p.end} style={{ position: "absolute", left: left + "%", width: width + "%", height: "100%", background: "var(--blue)", borderRadius: 4 }} />}
+                      {has && <div title={p.start + " – " + p.end} style={{ position: "absolute", left: left + "%", width: width + "%", height: "100%", background: phaseSt(p.id) === "Klar" ? GREEN : "var(--blue)", borderRadius: 4 }} />}
+                      {nowPct != null && <div title="Idag" style={{ position: "absolute", left: nowPct + "%", top: -5, height: 22, width: 1.5, background: "#9a4a3a" }} />}
                     </div>
                   </div>
                 );
@@ -602,6 +634,7 @@ export default function Budget({ id = "budget" }) {
         {[["phase", "Fas"], ["part", "Byggdel"], ["del", "Del"], ["room", "Rum"], ["ent", "Ansvarig"], ["material", "Material totalt"]].map(([k, l]) => (
           <button key={k} className={"btn small" + (groupBy === k ? " primary" : "")} onClick={() => setGroupBy(k)}>{l}</button>
         ))}
+        {prog.any && groupBy !== "material" && <label style={{ fontSize: 12.5, display: "inline-flex", gap: 5, alignItems: "center" }}><input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} />Dölj klara</label>}
       </div>
 
       <datalist id="budget-delar">

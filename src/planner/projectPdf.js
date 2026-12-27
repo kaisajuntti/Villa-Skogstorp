@@ -13,7 +13,7 @@ import { LAYERS, isTopic, layerQuestions, layerPins, layerOf, hasLayer, systemsU
 import { windowSchedule, fmtN } from "./windows.js";
 import { newDoc, safe, hexToRgb, loadImg, svgToJpeg, fetchDataUrl, mapOrient, drawMap } from "./pdf.js";
 import { inventoryRows, fmtKr } from "./inventory.js";
-import { computeBudget, BUILDS, matLines, lineAmt, est, parseNum, PARTS, WHO } from "../budgetCalc.js";
+import { computeBudget, BUILDS, matLines, lineAmt, est, parseNum, PARTS, WHO, statusOf } from "../budgetCalc.js";
 
 const M = 14;
 const INK = [51, 49, 46], BLUE = [90, 122, 140], MUTED = [122, 117, 110], LINE = [214, 208, 198], SOFT = [246, 243, 237], TXT = [70, 66, 62], RED = [154, 74, 58], OKL = [251, 243, 228];
@@ -326,6 +326,7 @@ function renderDecisions(W, P, n, title) {
 }
 
 // ---- budget ----
+const DONE = [95, 127, 90]; // klar fas
 function gantt(W, B, title, fresh = false) {
   const { doc } = W;
   if (!B.dated.length) return;
@@ -357,7 +358,7 @@ function gantt(W, B, title, fresh = false) {
     doc.setFillColor(...SOFT); doc.rect(x0, y + rh * 0.2, cw, rh * 0.6, "F");
     if (p.start && p.end) {
       const a = X(+new Date(p.start + "T00:00:00")), b = X(+new Date(p.end + "T23:59:59"));
-      doc.setFillColor(...BLUE); doc.roundedRect(a, y + rh * 0.2, Math.max(0.8, b - a), rh * 0.6, 0.6, 0.6, "F");
+      doc.setFillColor(...(B.progress.phase[p.id]?.status === "Klar" ? DONE : BLUE)); doc.roundedRect(a, y + rh * 0.2, Math.max(0.8, b - a), rh * 0.6, 0.6, 0.6, "F");
     }
     y += rh;
   });
@@ -387,7 +388,7 @@ function gantt(W, B, title, fresh = false) {
   }
   W.y = y + 5;
   W.font(7.5, "normal", MUTED);
-  doc.text("Blå = fas. Per yrke: varje yrke arbetar från fasens start i timmar / (bemanning × 7 h) arbetsdagar – rött = längre än fasen (flaskhals). Romb = materialleverans.", M, W.y);
+  doc.text((B.progress.any ? "Blå = fas, grön = klar fas. " : "Blå = fas. ") + "Per yrke: varje yrke arbetar från fasens start i timmar / (bemanning × 7 h) arbetsdagar – rött = längre än fasen (flaskhals). Romb = materialleverans.", M, W.y);
   W.y += 6;
 }
 
@@ -416,10 +417,13 @@ function renderBudgetEtapp(W, b, etapp, opt, first, n, title) {
   // Faser & tidsplan – same list as on the Budget page
   W.h3("Faser & tidsplan");
   {
+    const pr = B.progress;
     const cols = [{ label: "#", w: 7 }, { label: "Fas" }, { label: "När", w: 30 }, { label: "Arbete", w: 36 }];
+    if (pr.any) cols.splice(2, 0, { label: "Status", w: 14 });
     if (prices) cols.push({ label: "Kostnad", w: 26, align: "right" });
-    const rows = B.phases.map((p, i) => { const r = [String(i + 1), p.name, when(p), typSum(p.id)]; if (prices) r.push(kr(B.phaseCost[p.id] || 0)); return r; });
+    const rows = B.phases.map((p, i) => { const r = [String(i + 1), p.name, when(p), typSum(p.id)]; if (prices) r.push(kr(B.phaseCost[p.id] || 0)); if (pr.any) r.splice(2, 0, pr.phase[p.id]?.status || "Kvar"); return r; });
     const tot = ["", "Totalt", "", hF(B.hours) + (B.hours ? "\nca " + Math.ceil(B.hours / 105) + " veckor (3 pers)" : "")]; if (prices) tot.push(kr(B.total));
+    if (pr.any) tot.splice(2, 0, "");
     rows.push({ cells: tot, bold: true });
     W.table(cols, rows, { size: 8.6 });
   }
@@ -427,6 +431,7 @@ function renderBudgetEtapp(W, b, etapp, opt, first, n, title) {
   if (views.includes("summary")) {
     W.h3("Sammanfattning");
     const fig = prices ? [["Total (" + momsTxt() + ")", kr(B.total)], ["Material", kr(B.byCat.Material)], ["Extern (UE/tjänster)", kr(B.byCat.Extern)], ["Arbete (egna hantverkare)", kr(B.byCat.Arbete)]] : [];
+    if (prices && B.progress.any) fig.push(["Gjort (enligt plan)", kr(B.progress.done)], ["Kvar (enligt plan)", kr(B.progress.left)]);
     if (prices && B.oklart) fig.push(["varav oklart", kr(B.oklart), RED]);
     fig.push(["Arbetstimmar", hF(B.hours)]);
     const ds = B.dated.map((p) => p.start).sort(), de = B.dated.map((p) => p.end).sort();
@@ -488,7 +493,7 @@ function renderBudgetEtapp(W, b, etapp, opt, first, n, title) {
       const rows = [];
       for (const it of its) {
         const work = B.workOf(it).filter((w) => parseNum(w.h)).map((w) => w.typ + " " + nf(parseNum(w.h)) + " h").join("\n") || (it.category === "Arbete" ? "Snickare " + nf(parseNum(it.qty)) + " h" : "");
-        const desc = (it.oklart ? "[OKLART] " : "") + (it.desc || "–") + (it.del ? "  (" + it.del + ")" : "") + (prices && it.extNote ? "\nExtern: " + it.extNote : "");
+        const desc = (statusOf(it) !== "Kvar" ? "[" + statusOf(it).toUpperCase() + "] " : "") + (it.oklart && statusOf(it) !== "Klar" ? "[OKLART] " : "") + (it.desc || "–") + (it.del ? "  (" + it.del + ")" : "") + (prices && it.extNote ? "\nExtern: " + it.extNote : "");
         const r = [desc, it.entreprenor || ""];
         if (prices) r.push(est(it) ? kr(est(it)) : "", B.extOf(it) ? kr(B.extOf(it)) : "");
         r.push(work);
@@ -496,7 +501,7 @@ function renderBudgetEtapp(W, b, etapp, opt, first, n, title) {
         let ml = detail === "lines" ? matLines(it) : null;
         // a single anonymous line ("Material", 1 post) adds nothing to the row itself
         if (ml && ml.length === 1 && /^(material)?$/i.test((ml[0].desc || "").trim())) ml = null;
-        rows.push({ cells: r, fill: it.oklart ? OKL : null, pad: 1.1, noLine: !!ml });
+        rows.push({ cells: r, fill: it.oklart && statusOf(it) !== "Klar" ? OKL : null, pad: 1.1, noLine: !!ml });
         if (ml) {
           // material lines, as when a row is expanded on the Budget page
           ml.forEach((l, k) => {
@@ -505,7 +510,7 @@ function renderBudgetEtapp(W, b, etapp, opt, first, n, title) {
             if (prices) lr.push(kr(lineAmt(l)), "");
             lr.push("");
             if (prices) lr.push("");
-            rows.push({ cells: lr, muted: true, size: 6.9, indent: 3, pad: 0.35, span: true, fill: it.oklart ? OKL : null, noLine: k < ml.length - 1 });
+            rows.push({ cells: lr, muted: true, size: 6.9, indent: 3, pad: 0.35, span: true, fill: it.oklart && statusOf(it) !== "Klar" ? OKL : null, noLine: k < ml.length - 1 });
           });
         }
       }

@@ -32,6 +32,30 @@ export const PART_SHORT = { T: "Tillbyggnad", R: "Renovering", G: "Gemensamt", M
 export const WHO = ["Pelle", "Linus"];
 export const whoOf = (it) => (/^\s*linus\s*$/i.test(it.entreprenor || "") ? "Linus" : "Pelle");
 
+// Status per row: `status` = "Pågår" | "Klar" (absent = Kvar). A row that is Pågår may carry `left` = kr still to
+// come, exkl. moms (blank = the whole row counts as kvar). Everything here is PLANNED cost, not invoiced.
+export const STATUSES = ["Kvar", "Pågår", "Klar"];
+export const statusOf = (it) => (it.status === "Klar" || it.status === "Pågår" ? it.status : "Kvar");
+export const leftOf = (it, cost) => {
+  const st = statusOf(it);
+  if (st === "Klar") return 0;
+  if (st === "Pågår" && String(it.left ?? "").trim() !== "") return Math.min(cost, Math.max(0, parseNum(it.left)));
+  return cost;
+};
+// { done, left, any, phase: { [phaseId]: { done, left, n, klar, status } } } – a phase is Klar when all its rows are.
+export function progressOf(items, costOf) {
+  const out = { done: 0, left: 0, any: false, phase: {} };
+  for (const it of items) {
+    const c = costOf(it), l = leftOf(it, c), st = statusOf(it);
+    const p = (out.phase[it.phaseId] = out.phase[it.phaseId] || { done: 0, left: 0, n: 0, klar: 0, started: false });
+    p.n++; p.left += l; p.done += c - l; out.left += l; out.done += c - l;
+    if (st === "Klar") p.klar++;
+    if (st !== "Kvar") { p.started = true; out.any = true; }
+  }
+  for (const p of Object.values(out.phase)) p.status = p.klar === p.n ? "Klar" : p.started ? "Pågår" : "Kvar";
+  return out;
+}
+
 // Cost split by building, from the phase name.
 export const buildOfName = (n) => (/garage/i.test(n) ? "Garage" : /friggebod/i.test(n) ? "Friggebod" : /terrass/i.test(n) ? "Terrass"
   : /trädgård|gårdsplan/i.test(n) ? "Trädgård" : "Huvudbostad");
@@ -60,7 +84,7 @@ export function computeBudget(b) {
   const byCat = { Material: 0, Extern: 0, Arbete: 0 }, byBuild = {}, byTypH = {}, phaseCost = {}, phaseHrs = {};
   for (const it of items) {
     const c = current(it); total += c;
-    if (it.oklart) oklart += c;
+    if (it.oklart && statusOf(it) !== "Klar") oklart += c;
     byCat[legacyH(it) ? "Arbete" : "Material"] += est(it);
     byCat.Extern += extOf(it);
     byCat.Arbete += laborCost(it);
@@ -71,6 +95,8 @@ export function computeBudget(b) {
     phaseCost[it.phaseId] = (phaseCost[it.phaseId] || 0) + c;
     phaseHrs[it.phaseId] = (phaseHrs[it.phaseId] || 0) + h;
   }
+
+  const progress = progressOf(items, current);
 
   // Byggdel × Pelle/Linus × Material/Extern/Arbete
   const split = {};
@@ -125,6 +151,6 @@ export function computeBudget(b) {
 
   return {
     phases, items, rates, typs, rateOf, crewOf, workOf, laborCost, extOf, current, hoursByTyp, hoursOf, phaseName,
-    total, hours, oklart, split, byCat, byBuild, byTypH, phaseCost, phaseHrs, dated, typSegs, typRows, deliveries, materials,
+    total, hours, oklart, split, byCat, byBuild, byTypH, phaseCost, phaseHrs, dated, typSegs, typRows, deliveries, materials, progress,
   };
 }

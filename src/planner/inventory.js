@@ -11,6 +11,9 @@ export const priceNum = (v) => { const n = parseFloat(String(v ?? "").replace(/\
 export const fmtKr = (v) => (String(v ?? "").trim() ? new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 2 }).format(priceNum(v)).replace(/[\u00a0\u202f]/g, " ") + " kr" : "");
 export const priceSum = (rows) => rows.reduce((s, r) => s + priceNum(r.price), 0);
 
+// Objects ticked for the inventory list are drawn in a darker blue on the plans.
+export const LISTED_FILL = "#B3C9D8";
+
 // The listed rows: drawn objects that are switched on and have something to say (a name, text or link).
 export function inventoryRows(items, inventory = {}) {
   return (items || []).filter((it) => it && inInventory(it)).map((it) => {

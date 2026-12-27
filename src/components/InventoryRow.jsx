@@ -1,7 +1,7 @@
 // One editable inventory card – used on a room's Dokument tab and on the Inventarier page.
 // Fields are drafted locally and written (debounced) through onPatch.
 import { useState, useRef, useEffect } from "react";
-import { inInventory, itemDesc, fmtKr } from "../planner/inventory.js";
+import { inInventory, itemDesc, fmtKr, LISTED_FILL } from "../planner/inventory.js";
 
 export default function InventoryRow({ it, meta = {}, ro, onPatch, editName = false, children }) {
   const [draft, setDraft] = useState({}); // edited here → wins over the stored value
@@ -28,7 +28,7 @@ export default function InventoryRow({ it, meta = {}, ro, onPatch, editName = fa
   const name = val("t", it.t), desc = val("desc", itemDesc(it, meta)), price = val("price", it.price), url = val("url", it.url ?? meta.url);
   const size = it.w ? <span className="mono" style={{ color: "var(--muted)", fontSize: 13 }}>{it.w}×{it.h} mm</span> : null;
   return (
-    <div className="card" style={{ opacity: on ? 1 : 0.6 }}>
+    <div className="card" style={on ? { borderLeft: `8px solid ${LISTED_FILL}` } : { opacity: 0.6 }}>
       <div className="row" style={{ alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         {editName && !ro
           ? <input type="text" className="grow" placeholder="Namn …" value={name} onBlur={flush} onChange={(e) => set("t", e.target.value)} style={{ fontWeight: 600 }} />

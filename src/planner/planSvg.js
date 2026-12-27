@@ -3,10 +3,12 @@
 // on-screen drawing (walls, openings, furniture, numbered comment markers) minus
 // all interaction/selection chrome.
 import { instSvg } from "./inst.js";
+import { inInventory, LISTED_FILL } from "./inventory.js";
 import { befDefsSvg, befOverlay, resolveDims, dimGeom, dimsBounds, areaGrid, areaSummary, areaLegend, LEGEND_STEP, kindTag, fmtM2, focusWallPieces, wallWidthLabels } from "./geom.js";
 
 const WALL = 200;
 const M = 480;
+
 const ink = "#33312E", blue = "#5A7A8C", paper = "#FAF8F3", cab = "#E4EAED";
 const mono = "ui-monospace, 'SF Mono', Menlo, monospace";
 
@@ -247,7 +249,7 @@ export function buildPlanSvg({ room, openings = [], items = [], walls = [], comm
     });
   }
   for (const it of items) {
-    s += `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="${it.stair ? paper : cab}" stroke="${ink}" stroke-width="14"/>`;
+    s += `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="${inInventory(it) ? LISTED_FILL : it.stair ? paper : cab}" stroke="${ink}" stroke-width="14"/>`;
     if (it.stair) {
       const st = stairLines(it);
       for (const [a, b] of st.treads) s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${ink}" stroke-width="10"/>`;

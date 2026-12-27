@@ -4,7 +4,7 @@ import { ask } from "../ask.jsx";
 import { canEdit } from "../config.js";
 import { uploadPhoto, deletePhoto } from "../photos.js";
 import { useSpace } from "../state.js";
-import { inInventory, itemDesc } from "./inventory.js";
+import { inInventory, itemDesc, LISTED_FILL } from "./inventory.js";
 import { LAYERS, LAYER_KEYS, kindDef, sysColor, instSvg, layerPins, layerQuestions, layerHit, ptRadius, LINE_W } from "./inst.js";
 import { buildPlanSvg, itemLabel, coveredItemIds, stairLines } from "./planSvg.js";
 import { FTYPES, FCODES, partWidth } from "./windows.js";
@@ -1694,7 +1694,7 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
               <g key={it.id}>
                 <rect x={it.x} y={it.y} width={it.w} height={it.h}
                   onPointerDown={(e) => onItemDown(e, it)} style={{ cursor: "grab" }}
-                  fill={hl ? "rgba(90,122,140,0.28)" : st ? paper : cab}
+                  fill={hl ? "rgba(90,122,140,0.28)" : inInventory(it) ? LISTED_FILL : st ? paper : cab}
                   stroke={hl ? blue : ink}
                   strokeWidth={isSel ? 44 : inGroup ? 30 : 14}
                   strokeDasharray={inGroup && !isSel ? "70 45" : undefined} />

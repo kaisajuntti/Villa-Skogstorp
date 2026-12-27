@@ -434,6 +434,7 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
 - **`#/inventarier`** (`src/pages/Inventory.jsx`, nav "Inventarier"): alla objekt på de tre hela-planerna per våning och rum
   (namn, beskrivning, pris, länk, i/ur listan, "Visa på kartan"), filter/sök, summa, egen liggande PDF
   (`inventoryPdf.js`). Ej inritade inventarier = `space:inventory.extra` `[{id,t,desc,price,url,noinv}]`.
+- Ikryssade objekt ritas i mörkare blå (`LISTED_FILL`) i planer, PDF:er och "Visa på kartan"; korten får blå kant.
 - P1 och P2: alla objekt urkryssade 2026-12-27 på ägarens begäran – ägaren kryssar i det som ska med.
 
 ### Photo uploads (Supabase Storage)

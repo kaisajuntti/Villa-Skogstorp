@@ -430,6 +430,12 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
   Inventarielista. Trappor är av som standard (`src/planner/inventory.js`). Länken ligger kvar i
   `space.inventory[id].url`. Kommentarer på kartan = noteringar; vad en inventarie ska vara skrivs på objektet.
 
+- **Pris** = `item.price` (kr som skrivet), länk = `item.url`. PDF-listorna har plats att skriva för hand.
+- **`#/inventarier`** (`src/pages/Inventory.jsx`, nav "Inventarier"): alla objekt på de tre hela-planerna per våning och rum
+  (namn, beskrivning, pris, länk, i/ur listan, "Visa på kartan"), filter/sök, summa, egen liggande PDF
+  (`inventoryPdf.js`). Ej inritade inventarier = `space:inventory.extra` `[{id,t,desc,price,url,noinv}]`.
+- P1 och P2: alla objekt urkryssade 2026-12-27 på ägarens begäran – ägaren kryssar i det som ska med.
+
 ### Photo uploads (Supabase Storage)
 - Real photo uploads live in a Supabase Storage bucket **`vs-photos`** (public read),
   not in the jsonb store — see `src/photos.js` (`uploadPhoto`/`deletePhoto`/`photoUrl`).
@@ -647,7 +653,7 @@ Invariants:
   Objects >50% hidden under a later object get a **dashed footprint** drawn on top
   (`coveredItemIds`). Item bodies render first, then covered footprints, then labels.
 - **Inventarielista** (Dokument tab, `InventoryList`): lists every drawn object (name +
-  W×H) with an editable comment + link per object. Names/sizes read live from the plan
+  W×H) with an editable description, price + link per object. Names/sizes read live from the plan
   (`usePlanItems`); notes/links stored on the space record as `inventory[itemId]={note,url}`.
   Also rendered on the room PDF's page 3.
 - Walls render as segments minus sorted openings (`wallSegs`).

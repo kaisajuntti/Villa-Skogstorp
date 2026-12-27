@@ -120,8 +120,9 @@ function usePlanField(id, field) {
     const onSync = () => load();
     const onFocus = () => load();
     window.addEventListener("vs-sync", onSync);
+    window.addEventListener("vs-items", onSync);
     window.addEventListener("focus", onFocus);
-    return () => { alive = false; window.removeEventListener("vs-sync", onSync); window.removeEventListener("focus", onFocus); };
+    return () => { alive = false; window.removeEventListener("vs-items", onSync); window.removeEventListener("vs-sync", onSync); window.removeEventListener("focus", onFocus); };
   }, [key, field]);
   return val;
 }
@@ -137,6 +138,7 @@ export function updatePlanItem(planId, itemId, patch) {
     const plan = JSON.parse(r.value);
     plan.items = (plan.items || []).map((it) => (it.id === itemId ? { ...it, ...patch } : it));
     await storage.set(planKey(planId), JSON.stringify(plan));
+    window.dispatchEvent(new Event("vs-items"));
   }).catch(() => {});
   return itemQueue;
 }

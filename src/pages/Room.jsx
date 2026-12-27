@@ -109,7 +109,7 @@ export default function Room({ roomId, roomsApi }) {
             ) : (
               <>
                 {tab === "farger" && (<><h2>Färger & material — {room.name}</h2><ColorScheme space={space} update={update} /></>)}
-                {tab === "dokument" && (<><h2>Dokument & länkar — {room.name}</h2><InspoGallery space={space} update={update} /><DocList space={space} update={update} /><InventoryList roomId={crop ? room.plan : room.id} areas={crop ? room.areas : null} space={space} update={update} /><PlanCollection roomId={crop ? room.plan : room.id} areas={crop ? room.areas : null} /></>)}
+                {tab === "dokument" && (<><h2>Dokument & länkar — {room.name}</h2><InspoGallery space={space} update={update} /><DocList space={space} update={update} /><InventoryList roomId={crop ? room.plan : room.id} areas={crop ? room.areas : null} space={space} /><PlanCollection roomId={crop ? room.plan : room.id} areas={crop ? room.areas : null} /></>)}
                 {tab === "anteckningar" && (<><h2>Anteckningar — {room.name}</h2><p className="sub" style={{ marginTop: -4 }}>Kladdanteckningar — snabba, tillfälliga noteringar. För en samlad beskrivning, använd “Beskrivning” under Dokument.</p><Notes space={space} update={update} placeholder={`Kladd för ${room.name} …`} /></>)}
                 <VersionHistory storageKey={spaceKey(room.id)} />
                 {tab === "anteckningar" && (

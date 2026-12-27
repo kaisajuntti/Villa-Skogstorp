@@ -12,7 +12,7 @@ import { buildPlanSvg } from "./planSvg.js";
 import { LAYERS, isTopic, layerQuestions, layerPins, layerOf, hasLayer, systemsUsed, kindsUsed, ventFlowRows, layerRoomRows, itemText, fmtLs, fmtNum } from "./inst.js";
 import { windowSchedule, fmtN } from "./windows.js";
 import { newDoc, safe, hexToRgb, loadImg, svgToJpeg, fetchDataUrl, mapOrient, drawMap } from "./pdf.js";
-import { inventoryRows } from "./inventory.js";
+import { inventoryRows, fmtKr } from "./inventory.js";
 import { computeBudget, BUILDS, matLines, lineAmt, est, parseNum, PARTS, WHO } from "../budgetCalc.js";
 
 const M = 14;
@@ -661,8 +661,8 @@ async function renderRoom(W, d, name, full, inspoOn, sectionTitle) {
   }
   if (inv.length) {
     W.font(8.5, "bold", BLUE); W.ensure(18); doc.text("INVENTARIER", M, W.y); W.y += 1.5;
-    W.table([{ label: "Objekt", w: 48 }, { label: "Mått", w: 24 }, { label: "Beskrivning / länk" }],
-      inv.map((r) => [r.name || "(namnlöst)", `${r.w}×${r.h}`, [r.desc, r.url].filter(Boolean).join("\n")]), { size: 8 });
+    W.table([{ label: "Objekt", w: 38 }, { label: "Mått", w: 20 }, { label: "Beskrivning / länk" }, { label: "Pris", w: 20, align: "right" }, { label: "Egna noteringar", w: 48 }],
+      inv.map((r) => ({ cells: [r.name || "(namnlöst)", `${r.w}×${r.h}`, [r.desc, r.url].filter(Boolean).join("\n"), fmtKr(r.price), ""], pad: 4 })), { size: 8 });
   }
   if (full) {
     const photos = d.docs.filter((x) => x && x.photo);

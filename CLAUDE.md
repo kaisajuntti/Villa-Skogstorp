@@ -537,6 +537,15 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
   Röda dagar 2027 (6/1, 26/3, 29/3, 6/5, 25/6) räknas bort. Garage/friggebod/terrass flyttade till etapp 2;
   rivning av friggebod + carport ligger kvar i etapp 1. Matjord bakom tillbyggnaden läggs i etapp 1
   (maskin når inte dit efteråt).
+- **Nuläge (2026-12-27, gäller före äldre tidsplanerader nedan)**: försenat, främst för att det blev mycket mer sprängning än planerat.
+  Befintligt/tomt klart: uppsäkrat + nytt elskåp (huvudel, sitter **utomhus**, flyttas till bakom garaget i etapp 2; elcentralen i städ plan 1
+  gäller fortfarande), friggebod + carport borta, markarbete, gammal kamin/murstock/skorsten, två badrum och köket rivna (det stora är gjort,
+  resten bit för bit när rummen byggs om). Gamla värmepumpen borttagen, en **temporär inverterpump ger byggvärme**; nya bergvärmepumpen inköpt,
+  borrning ca februari. Tillbyggnad klart: schakt, sprängning, grund med **golvvärmeslingor i plattan**, avlopp i mark, stenkista, spolbrunnar,
+  dränering lagd (**ej återfylld** – väntar på murningen), avloppspump på plats, garageschakt, trädgårdens grovplanering, höjden bakom terrassen,
+  gårdsplanen, konstruktionsritningarna. Pågår: murning Finja Exakt. Utvändiga källartrappan: grävd + yttre stomme gjuten, trappstegen kvar.
+  VA ej omkopplat till teknikrummet (en del draget). **Stomstart 7 januari 2027, beräknat klart ca 5 juli 2027** (i st.f. 31 maj; junibufferten
+  förbrukad, inflytt juli–augusti fortfarande möjligt). De nya fasdatumen är framräknade men **ännu inte inlagda i `space:budget`** (väntar på ägarens ok).
 - **Byggstart flyttad till 26 okt 2026 (beslut 2026-10-05)** – hela kedjan omräknad med `sched2.py` (start-param); tätt hus ~10 dec, Installationer över jullovet till 12 jan, KLART 31 maj oförändrat (april/maj-fönstren låg fast).
 - **Tidsplan v2 (beslutat 2026-10-04): mål KLART/BEBOELIGT 31 maj 2027**, juni = buffert, inflytt jul–aug.
   Omlott mellan husdelarna: Renovering befintlig startar när snickarna är klara i tillbyggnaden (plattsättaren
@@ -587,7 +596,7 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
 - Befintligt tak: hälften plåt, hälften papp; tillbyggnaden ansluter mot **pappdelen**.
 - Gamla krypgrunden är uteluftsventilerad (otät stenfot) – **ska inte tätas**; bjälklaget ovanför ska vara tätt.
 - **Prisbas: byggmaterial = Beijer inköp (specialpris) + 7 %, allt exkl. moms.** Plåt, el-, VVS-material och
-  bergvärmepump köps **via respektive hantverkare** (deras grossistpris) – inte via Beijer. Snickare 580 kr/h (rör ej). **Materialstandard: alltid BRA grejer**
+  bergvärmepump köps **via respektive hantverkare** (deras grossistpris) – inte via Beijer. Snickare 590 kr/h i etapp 1 (verkligt pris, ändrat 2026-12-27; etapp 2 har kvar 580). **Materialstandard: alltid BRA grejer**
   (beställarens princip) – men räknat på Beijer-inköp. **Plattor/granitkeramik köps mycket billigt** (~200 kr/m² för plattan).
 - **Offertpriser jämförs rakt – lägg INTE på 7 % på en offert** (owner 2026-10-14). Beijer-offert 261006 (Olle Svenssons
   Bygg): Finja Exakt 350 = 1 238 kr/m² vägg inkl. murbruk, armering, murlåda, frakt (budget 800); gips 12,5 = 31 kr/m²;

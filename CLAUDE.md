@@ -575,6 +575,10 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
   PDF summary ("Fördelning – byggdel × ansvarig"). **Linus** = måleri, snickerier (platsbyggt, invändiga foder/bänkar/
   sockel), fönster/dörrar, kök, vitvaror, kamin, badrumsinredning + material lines granitkeramik/kakel/trägolv/heltäckning.
   Seeded by Claude as a first proposal (owner adjusts per row). **Tapet is not in the budget yet.**
+- **Beslut 2026-12-27 (ersätter äldre rader i filen)**: köket får **häll med inbyggd fläkt + kolfilter** (Bora e.d.), ingen takfläkt/imkanal/fjärrmotor
+  (S2-K = bara grundventilation, VVS dimensionerar); **befintliga fönster byts inte** – alla renoveras + extra innerfönster (187 tkr = platshållare);
+  separat entrétoalett utgår – WC + dusch ligger i tvätten plan 1; inget badkar i master. Städ finns inte som eget rum längre → **elcentralens plats
+  är öppen**. Priser på objekten (`item.price`) är påhittade av ägaren – använd dem inte. Bara tillbyggnadens fönster är beställda.
 - **Status gjort/kvar (2026-12-27)**: radfält `status` = `Pågår` | `Klar` (saknas = Kvar) och för Pågår valfritt `left` (kr kvar exkl. moms,
   tomt = hela raden räknas som kvar). `statusOf/leftOf/progressOf` i `budgetCalc.js`; en fas är Klar när alla dess rader är det. Budget visar
   GJORT/KVAR-rutan (**planens** belopp, inte fakturerat), statusmärke per fas, gröna klara faser + idag-linje i Gantt och "Dölj klara"; projekt-PDF:en har

@@ -4,6 +4,7 @@ import { ask } from "../ask.jsx";
 import { canEdit } from "../config.js";
 import { uploadPhoto, deletePhoto } from "../photos.js";
 import { useSpace } from "../state.js";
+import { inInventory, itemDesc } from "./inventory.js";
 import { LAYERS, LAYER_KEYS, kindDef, sysColor, instSvg, layerPins, layerQuestions, layerHit, ptRadius, LINE_W } from "./inst.js";
 import { buildPlanSvg, itemLabel, coveredItemIds, stairLines } from "./planSvg.js";
 import { FTYPES, FCODES, partWidth } from "./windows.js";
@@ -180,6 +181,8 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
   const setPart = (part, fn, k = layer) => setInst((s) => ({ ...s, [k]: { ...s[k], [part]: fn(s[k][part]) } }));
   const isShown = (k) => showInst[k] !== false;
   const [project, updateProject] = useSpace("project");
+  const [roomSpace] = useSpace(spaceId || storageKey.replace(/^.*plan:/, ""));
+  const spaceInv = roomSpace?.inventory || {};
   const planId = storageKey.replace(/^.*plan:/, "");
   const [snapOn, setSnapOn] = useState(true);   // snap points to object/room/wall corners
   const [comments, setComments] = useState([]); // {id, x, y, tx, ty, text, photo?, photoPath?}
@@ -1942,6 +1945,17 @@ export default function RoomPlanner({ storageKey, title, focus = null, spaceId =
                 setSel({ kind: "it", id });
               }}>Kopiera</button>
               <button style={{ ...btn, color: red, borderColor: red }} onClick={removeSel}>Ta bort</button>
+              <div style={{ flexBasis: "100%", display: "flex", gap: 8, alignItems: "flex-start", flexWrap: "wrap" }}>
+                <button style={inInventory(selIt) ? btnOn : btn} title="Av = objektet visas bara på kartan, inte i inventarielistan"
+                  onClick={() => updIt((i) => ({ ...i, noinv: inInventory(i) }))}>{inInventory(selIt) ? "☑" : "☐"} I inventarielistan</button>
+                {inInventory(selIt) && (
+                  <textarea key={"desc" + selIt.id} placeholder="Beskrivning – kommer med i inventarielistan i PDF:en"
+                    value={itemDesc(selIt, spaceInv[selIt.id])} rows={Math.min(4, Math.max(1, itemDesc(selIt, spaceInv[selIt.id]).split("\n").length))}
+                    onFocus={pushUndo}
+                    onChange={(e) => { const desc = e.target.value, id = selIt.id; markEdited(); setItems((a) => a.map((i) => (i.id === id ? { ...i, desc } : i))); }}
+                    style={{ flex: "1 1 220px", minHeight: 0, fontSize: 16, padding: "7px 8px", border: `1.5px solid ${ink}`, borderRadius: 8 }} />
+                )}
+              </div>
             </>
           )}
           {selDim && (

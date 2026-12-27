@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect } from "react";
 import { canEdit } from "../config.js";
 import { uploadPhoto, deletePhoto } from "../photos.js";
-import { usePlanComments, usePlanItems, useRooms, loadPlanForPrint } from "../state.js";
+import { usePlanComments, usePlanItems, useRooms, loadPlanForPrint, updatePlanItem } from "../state.js";
 import { useFloorPlan, cropPlan, pdfPlanArgs } from "../floorRooms.js";
 import { buildPlanSvg } from "../planner/planSvg.js";
+import { inInventory, itemDesc } from "../planner/inventory.js";
 
 // Presentational: numbered cards for a room's plan comments/photos.
 function CommentCards({ items }) {
@@ -88,50 +89,65 @@ export function PlanCollection({ roomId, areas = null }) {
   );
 }
 
-// Inventory of every object drawn on the plan (name + size), with an editable
-// comment and optional link per object. Notes/links live on the space record
-// (keyed by item id); names/sizes are read live from the plan.
+// Inventory of every object drawn on the plan (name + size). The description and the "in the list"
+// switch live on the object itself (plan record); the optional link stays on the room's space record.
+function InventoryRow({ it, planId, meta, ro, setUrl }) {
+  const [desc, setDesc] = useState(null); // null = not edited here → follow the plan
+  const [listed, setListed] = useState(null);
+  const timer = useRef(null);
+  const pending = useRef(null);
+  const flush = () => { clearTimeout(timer.current); if (pending.current != null) { updatePlanItem(planId, it.id, { desc: pending.current }); pending.current = null; } };
+  useEffect(() => flush, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const text = desc ?? itemDesc(it, meta);
+  const on = listed ?? inInventory(it);
+  return (
+    <div className="card" style={{ opacity: on ? 1 : 0.55 }}>
+      <div className="row">
+        <div className="grow">
+          <strong>{(it.t && it.t.trim()) || "(namnlöst objekt)"}</strong>{" "}
+          <span className="mono" style={{ color: "var(--muted)", fontSize: 13 }}>{it.w}×{it.h} mm</span>
+        </div>
+        {!ro && (
+          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+            <input type="checkbox" checked={on} onChange={(e) => { setListed(e.target.checked); updatePlanItem(planId, it.id, { noinv: !e.target.checked }); }} />
+            I listan (PDF)
+          </label>
+        )}
+      </div>
+      {!on ? <div style={{ fontSize: 12, color: "var(--muted)" }}>Visas bara på kartan.</div> : ro ? (
+        <>
+          {text ? <div style={{ marginTop: 6, fontSize: 13, color: "var(--muted)", whiteSpace: "pre-wrap" }}>{text}</div> : null}
+          {meta.url ? <div style={{ marginTop: 4 }}><a href={meta.url} target="_blank" rel="noreferrer">{meta.url} ↗</a></div> : null}
+        </>
+      ) : (
+        <>
+          <textarea placeholder="Beskrivning – vad det ska vara, mått, modell …" value={text} rows={Math.max(2, text.split("\n").length)}
+            style={{ display: "block", width: "100%", minHeight: 0, marginTop: 8 }} onBlur={flush}
+            onChange={(e) => { setDesc(e.target.value); pending.current = e.target.value; clearTimeout(timer.current); timer.current = setTimeout(flush, 600); }} />
+          <input type="url" placeholder="https:// (länk, valfritt)" value={meta.url || ""} style={{ marginTop: 8, width: "100%" }}
+            onChange={(e) => setUrl(e.target.value)} />
+        </>
+      )}
+    </div>
+  );
+}
+
 export function InventoryList({ roomId, areas = null, space, update }) {
   const ro = !canEdit();
   const all = usePlanItems(roomId);
   const floor = useFloorPlan(areas ? roomId : null);
   const items = areas ? cropPlan(floor, areas)?.items || [] : all;
   const inv = space.inventory || {};
-  const setField = (id, field, val) => update({ inventory: { ...inv, [id]: { ...(inv[id] || {}), [field]: val } } });
+  const setUrl = (id, url) => update({ inventory: { ...inv, [id]: { ...(inv[id] || {}), url } } });
   return (
     <div style={{ marginTop: 26 }}>
       <h2>Inventarielista</h2>
-      <p className="sub">Alla objekt du ritat in på planritningen. Lägg gärna till en kommentar och länk per objekt.</p>
+      <p className="sub">Alla objekt du ritat in på planritningen. Skriv en beskrivning – den kommer med när du skriver ut. Bocka ur “I listan” för det som bara ska synas på kartan.</p>
       {items.length === 0 ? (
         <p className="sub">Inga objekt inritade ännu.</p>
       ) : (
         <div className="cardlist">
-          {items.map((it, i) => {
-            const meta = inv[it.id] || {};
-            return (
-              <div key={it.id || i} className="card">
-                <div className="row">
-                  <div className="grow">
-                    <strong>{(it.t && it.t.trim()) || "(namnlöst objekt)"}</strong>{" "}
-                    <span className="mono" style={{ color: "var(--muted)", fontSize: 13 }}>{it.w}×{it.h} mm</span>
-                  </div>
-                </div>
-                {ro ? (
-                  <>
-                    {meta.note ? <div style={{ marginTop: 6, fontSize: 13, color: "var(--muted)" }}>{meta.note}</div> : null}
-                    {meta.url ? <div style={{ marginTop: 4 }}><a href={meta.url} target="_blank" rel="noreferrer">{meta.url} ↗</a></div> : null}
-                  </>
-                ) : (
-                  <div className="row" style={{ marginTop: 8, gap: 8, flexWrap: "wrap" }}>
-                    <input type="text" className="grow" placeholder="Kommentar …" value={meta.note || ""}
-                      onChange={(e) => setField(it.id, "note", e.target.value)} />
-                    <input type="url" className="grow" placeholder="https:// (valfritt)" value={meta.url || ""}
-                      onChange={(e) => setField(it.id, "url", e.target.value)} />
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {items.map((it, i) => <InventoryRow key={it.id || i} it={it} planId={roomId} meta={inv[it.id] || {}} ro={ro} setUrl={(url) => setUrl(it.id, url)} />)}
         </div>
       )}
     </div>

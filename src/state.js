@@ -128,6 +128,19 @@ function usePlanField(id, field) {
 export const usePlanComments = (id) => usePlanField(id, "comments");
 export const usePlanItems = (id) => usePlanField(id, "items");
 
+// Change one object of a plan from outside the planner (the inventory list). Writes are serialised.
+let itemQueue = Promise.resolve();
+export function updatePlanItem(planId, itemId, patch) {
+  itemQueue = itemQueue.then(async () => {
+    const r = await storage.get(planKey(planId));
+    if (!r?.value) return;
+    const plan = JSON.parse(r.value);
+    plan.items = (plan.items || []).map((it) => (it.id === itemId ? { ...it, ...patch } : it));
+    await storage.set(planKey(planId), JSON.stringify(plan));
+  }).catch(() => {});
+  return itemQueue;
+}
+
 // Load a room's plan + background image + space (for off-screen PDF generation).
 export async function loadPlanForPrint(id) {
   let plan = {};

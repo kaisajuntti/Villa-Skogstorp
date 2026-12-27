@@ -421,6 +421,15 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
   (min(30%,420px); strip of thumbnails above the planner when < 760 px wide), toggle "✨ Inspo (n)" (per device,
   `vs:v1:ui:inspoPanel`). Photos in the public `vs-photos` bucket like other photos.
 
+### Inventarier & kartans storlek i PDF (2026-12-27)
+- Ägaren: **kartan ska aldrig bli liten** – den får alltid en egen sida, så stor som möjligt (stående/liggande väljs av
+  `mapOrient`/`drawMap` i pdf.js). Rums-PDF:en: försättssida · kartan ensam · mindre karta + alla kommentarer ·
+  inventarielista · färger/länkar/bilder. Projekt-PDF:en likadant per utrymme och för våningsöversikterna.
+- **Beskrivande text per objekt** = `item.desc` och **”I inventarielistan”** = `item.noinv`, båda på objektet i
+  planen (följer med i alla vyer, per-objekt-merge). Redigeras i planerns markeringsfält och under Dokument →
+  Inventarielista. Trappor är av som standard (`src/planner/inventory.js`). Länken ligger kvar i
+  `space.inventory[id].url`. Kommentarer på kartan = noteringar; vad en inventarie ska vara skrivs på objektet.
+
 ### Photo uploads (Supabase Storage)
 - Real photo uploads live in a Supabase Storage bucket **`vs-photos`** (public read),
   not in the jsonb store — see `src/photos.js` (`uploadPhoto`/`deletePhoto`/`photoUrl`).

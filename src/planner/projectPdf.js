@@ -11,7 +11,8 @@ import { signedDocUrl } from "../photos.js";
 import { buildPlanSvg } from "./planSvg.js";
 import { LAYERS, isTopic, layerQuestions, layerPins, layerOf, hasLayer, systemsUsed, kindsUsed, ventFlowRows, layerRoomRows, itemText, fmtLs, fmtNum } from "./inst.js";
 import { windowSchedule, fmtN } from "./windows.js";
-import { newDoc, safe, hexToRgb, loadImg, svgToJpeg, fetchDataUrl } from "./pdf.js";
+import { newDoc, safe, hexToRgb, loadImg, svgToJpeg, fetchDataUrl, mapOrient, drawMap } from "./pdf.js";
+import { inventoryRows } from "./inventory.js";
 import { computeBudget, BUILDS, matLines, lineAmt, est, parseNum, PARTS, WHO } from "../budgetCalc.js";
 
 const M = 14;
@@ -597,24 +598,28 @@ const gridRowH = (W, cells, cols, maxH) => {
   return Math.max(0, ...cells.slice(0, cols).map((c) => Math.min(maxH, cw * c.img.ratio))) + 16;
 };
 
-// One utrymme, compact: header · text · plan with the numbered comments beside it · then small
-// thumbnail grids (dokumentbilder, inspiration), links, colours and the inventory as tight lists.
-// A room starts on the current page when at least ~45 % of it is left.
+// One utrymme: first the plan alone on a sheet, as large as it fits; then (if there is anything more to say)
+// a portrait page with the texts, a smaller plan with the numbered comments, and small thumbnail grids
+// (dokumentbilder, inspiration), inventory, links and colours.
 async function renderRoom(W, d, name, full, inspoOn, sectionTitle) {
   const { doc } = W;
   W.crumb = "Villa Skogstorp · " + sectionTitle;
   let plan = null;
-  try { const r = await svgToJpeg(d.svgString, 1400, d.bgImg, d.bgT); plan = { data: r.dataUrl, ratio: r.ratio }; } catch { /* no plan */ }
+  try { const r = await svgToJpeg(d.svgString, 2400, d.bgImg, d.bgT); plan = { data: r.dataUrl, dataUrl: r.dataUrl, ratio: r.ratio }; } catch { /* no plan */ }
   const comments = full ? d.comments : [];
-  const pw = comments.length ? W.cw() * 0.52 : Math.min(W.cw() * 0.7, 125);
-  const planH = plan ? Math.min(110, pw * plan.ratio) : 0;
-  // Start on this page only if header + texts + plan fit in what is left; otherwise a fresh page.
-  W.font(9, "normal", TXT);
-  const textH = [d.description, d.actions].filter((t) => (t || "").trim()).reduce((h, t) => h + 6 + doc.splitTextToSize(t, W.cw()).length * 4.1, 0);
-  const need = 12 + textH + planH + 6;
-  if (W.y > 30 && W.y + need > W.bottom()) W.newPage("p");
-  else if (W.y > 30) { doc.setDrawColor(...BLUE); doc.setLineWidth(0.5); doc.line(M, W.y - 2, W.pw() - M, W.y - 2); W.y += 5; }
-  W.font(15, "bold", INK); doc.text(clip(doc.splitTextToSize(name, W.cw()), 1)[0], M, W.y + 2); W.y += 9;
+  const inv = full ? inventoryRows(d.items, d.inventory) : [];
+  const heading = () => { W.font(15, "bold", INK); doc.text(clip(doc.splitTextToSize(name, W.cw()), 1)[0], M, W.y + 2); W.y += 9; };
+  if (plan) {
+    W.newPage(mapOrient(plan.ratio, 29));
+    heading();
+    drawMap(doc, plan, 29);
+  }
+  const more = [d.description, d.actions].some((t) => (t || "").trim()) || comments.length || (inspoOn && d.inspo.length)
+    || (full && (inv.length || d.colors.length || d.docs.some((x) => x && (x.photo || x.url))));
+  if (!more) return;
+  W.newPage("p");
+  heading();
+  const pw = W.cw() * 0.52;
 
   const txt = (title, t) => { if (!(t || "").trim()) return; W.font(8.5, "bold", BLUE); W.ensure(8); doc.text(title.toUpperCase(), M, W.y); W.y += 4.2; W.para(t, { size: 9, lh: 4.1 }); };
   txt("Beskrivning", d.description);
@@ -622,7 +627,7 @@ async function renderRoom(W, d, name, full, inspoOn, sectionTitle) {
 
   // plan + comment cards
   const thumbs = await Promise.all(comments.map(async (c) => (c.photo ? toJpeg(await fetchDataUrl(c.photo), 500) : null)));
-  if (plan) {
+  if (plan && comments.length) {
     let w = pw, h = w * plan.ratio; if (h > 110) { h = 110; w = h / plan.ratio; }
     W.ensure(h + 4);
     const top = W.y;
@@ -653,6 +658,11 @@ async function renderRoom(W, d, name, full, inspoOn, sectionTitle) {
       W.y += ch + gap;
     }
     W.y += 2;
+  }
+  if (inv.length) {
+    W.font(8.5, "bold", BLUE); W.ensure(18); doc.text("INVENTARIER", M, W.y); W.y += 1.5;
+    W.table([{ label: "Objekt", w: 48 }, { label: "Mått", w: 24 }, { label: "Beskrivning / länk" }],
+      inv.map((r) => [r.name || "(namnlöst)", `${r.w}×${r.h}`, [r.desc, r.url].filter(Boolean).join("\n")]), { size: 8 });
   }
   if (full) {
     const photos = d.docs.filter((x) => x && x.photo);
@@ -698,21 +708,6 @@ async function renderRoom(W, d, name, full, inspoOn, sectionTitle) {
       }
       W.y += 11;
     }
-    // Inventory: objects with a comment/link as a table; the rest grouped on one line ("Lådor 600×600 ×3, …").
-    const named = (d.items || []).filter((it) => it && it.t && it.t.trim());
-    const withNote = named.filter((it) => d.inventory[it.id]?.note || d.inventory[it.id]?.url);
-    const plain = named.filter((it) => !withNote.includes(it));
-    if (named.length) {
-      W.font(8.5, "bold", BLUE); W.ensure(14); doc.text("INVENTARIER", M, W.y); W.y += 1.5;
-      if (withNote.length) W.table([{ label: "Objekt", w: 48 }, { label: "Mått", w: 26 }, { label: "Kommentar / länk" }],
-        withNote.map((it) => { const m = d.inventory[it.id] || {}; return [it.t.trim(), `${it.w}×${it.h}`, [m.note, m.url].filter(Boolean).join("  ")]; }), { size: 7.6 });
-      else W.y += 3;
-      if (plain.length) {
-        const g = new Map();
-        for (const it of plain) { const k = it.t.trim() + " " + Math.min(it.w, it.h) + "×" + Math.max(it.w, it.h); g.set(k, (g.get(k) || 0) + 1); }
-        W.para([...g].map(([k, c]) => k + (c > 1 ? " ×" + c : "")).join(" · "), { size: 7.6, color: MUTED, lh: 3.5 });
-      }
-    }
   }
   W.y += 6;
 }
@@ -731,28 +726,27 @@ async function renderFloors(W, P, n, title, floorsRec, rooms, progress) {
   const isOn = (r) => ropt[r.id]?.on !== false;
   const any = groups.some((g) => (g.floor && !ovOff.includes(g.floor.id)) || g.rooms.some(isOn));
   if (!any) return false;
-  W.h1(n, title);
-  W.note(floors.some((f) => f.plan)
+  const note = floors.some((f) => f.plan)
     ? "Varje våning med rummens ytor (BOA/BIA enligt SS 21054). Varje utrymme beskrivs på följande sidor, som utsnitt av planen."
-    : "Gult = tillbyggnad, blått = befintligt hus. Varje utrymme beskrivs på följande sidor.");
-  W.y += 4;
-  let firstOnPage = true;
+    : "Gult = tillbyggnad, blått = befintligt hus. Varje utrymme beskrivs på följande sidor.";
+  let opened = false; // the section heading goes on the first page of the section
   const { doc } = W;
   for (const g of groups) {
     if (g.floor && !ovOff.includes(g.floor.id)) {
       progress?.("Våningar – " + g.floor.title);
       const img = await floorOverview(g.floor, rooms);
-      if (!firstOnPage) { W.crumb = "Villa Skogstorp · " + title; W.newPage("p"); }
-      W.h2(g.floor.title, g.rooms.filter(isOn).map((r) => short(r.name)).length + " utrymmen");
-      if (img) W.image(img, { maxH: 200 });
-      firstOnPage = false;
+      const orient = img ? mapOrient(img.ratio, 54) : "p";
+      W.crumb = "Villa Skogstorp · " + title;
+      if (!opened) { W.h1(n, title, orient); W.note(note); opened = true; } else W.newPage(orient);
+      W.h2(g.floor.title, g.rooms.filter(isOn).length + " utrymmen");
+      if (img) drawMap(doc, { dataUrl: img.data, ratio: img.ratio }, W.y);
     }
     for (const r of g.rooms.filter(isOn)) {
       progress?.("Utrymme – " + short(r.name));
       const d = await roomData(r);
+      if (!opened) { W.h1(n, title); W.note(note); opened = true; }
       const name = (g.floor ? g.floor.title + " · " : "") + short(r.name);
       await renderRoom(W, d, name, (ropt[r.id]?.detail || "full") === "full", opt.inspo !== false, title);
-      firstOnPage = false;
     }
   }
   // fönsterförteckning (live ur planerna)

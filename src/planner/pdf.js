@@ -3,6 +3,7 @@
 // (from buildPlanSvg) is rasterized to an image; comment photos are embedded; the
 // whole-project export adds a cover page and the colour scheme.
 import { jsPDF } from "jspdf";
+import { inventoryRows } from "./inventory.js";
 
 const A4 = { w: 210, h: 297 };
 const M = 14;
@@ -175,6 +176,19 @@ function addColors(doc, colors) {
   }
 }
 
+// ---- a plan alone on its own sheet: the orientation that gives the largest drawing ----
+const MM = 10; // page margin around a full-page plan (keeps clear of the page footer)
+export function mapOrient(ratio, top = 17) {
+  const fit = (pw, ph) => Math.min(pw - 2 * MM, (ph - top - MM) / ratio);
+  return fit(297, 210) > fit(210, 297) ? "l" : "p";
+}
+export function drawMap(doc, img, top = 17) {
+  const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight();
+  let w = pw - 2 * MM, h = w * img.ratio;
+  if (h > ph - top - MM) { h = ph - top - MM; w = h / img.ratio; }
+  doc.addImage(img.dataUrl, "JPEG", (pw - w) / 2, top, w, h);
+}
+
 // ---- professional single-room layout helpers ----
 function topBar(doc, crumb) {
   doc.setFillColor(...BLUE); doc.rect(0, 0, A4.w, 4, "F");
@@ -226,7 +240,7 @@ function drawCommentCard(doc, c, num, x, y, w, h, photo) {
   }
 }
 
-// Render one room's 3 pages (summary · plan+comments · colours+links+images+inventory)
+// Render one room's pages (summary · plan alone · plan+comments · inventory · colours+links+images)
 // into an existing doc. `first` = don't start with a page break.
 export async function addRoomPages(doc, data, first) {
   const { roomName, title, svgString, comments = [], bgImg = null, bgT = null,
@@ -280,53 +294,76 @@ export async function addRoomPages(doc, data, first) {
   y = textBlock(doc, "Beskrivning", description, y);
   y = textBlock(doc, "Sammanfattning av åtgärder", actions, y);
 
-  // ---------- PAGE 2 — plan + comments (one page) ----------
-  doc.addPage();
-  topBar(doc, crumb);
-  doc.setTextColor(...INK); doc.setFont("helvetica", "bold"); doc.setFontSize(14);
-  doc.text("Planritning & kommentarer", M, 22);
-  const top = 28, gap = 5;
-  const planW = Math.round(CW * 0.40);
-  let planH = 96;
-  try {
-    const { dataUrl, ratio } = await svgToJpeg(svgString, 1500, bgImg, bgT);
-    planH = Math.min(Math.round(planW * ratio), 118);
-    doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.roundedRect(M, top, planW, planH, 2, 2, "S");
-    let dw = planW - 2, dh = dw * ratio;
-    if (dh > planH - 2) { dh = planH - 2; dw = dh / ratio; }
-    doc.addImage(dataUrl, "JPEG", M + (planW - dw) / 2, top + (planH - dh) / 2, dw, dh);
-  } catch {
-    doc.setDrawColor(...LINE); doc.roundedRect(M, top, planW, planH, 2, 2, "S");
-  }
-  doc.setFont("helvetica", "bold"); doc.setFontSize(8); doc.setTextColor(...MUTED);
-  doc.text("PLANRITNING", M + 1, top + planH + 4.5);
-
-  const list = comments.slice(0, 6);
-  const rx = M + planW + gap, rw = CW - planW - gap;
-  const rh = (planH - gap) / 2;
-  const bTop = top + planH + 9;
-  const bH = (A4.h - M) - bTop;
-  const bcW = (CW - gap) / 2, bcH = (bH - gap) / 2;
-  const slots = [
-    { x: rx, y: top, w: rw, h: rh },
-    { x: rx, y: top + rh + gap, w: rw, h: rh },
-    { x: M, y: bTop, w: bcW, h: bcH },
-    { x: M + bcW + gap, y: bTop, w: bcW, h: bcH },
-    { x: M, y: bTop + bcH + gap, w: bcW, h: bcH },
-    { x: M + bcW + gap, y: bTop + bcH + gap, w: bcW, h: bcH },
-  ];
-  list.forEach((c, i) => { const s = slots[i]; if (s) drawCommentCard(doc, c, i + 1, s.x, s.y, s.w, s.h, photoData[c.id]); });
-  if (comments.length > 6) {
-    doc.setFont("helvetica", "italic"); doc.setFontSize(8); doc.setTextColor(...MUTED);
-    doc.text(`+ ${comments.length - 6} till (se appen)`, M, A4.h - M + 3);
+  // ---------- the plan alone, as large as the sheet allows ----------
+  let plan = null;
+  try { plan = await svgToJpeg(svgString, 2800, bgImg, bgT); } catch { /* no plan */ }
+  if (plan) {
+    doc.addPage("a4", mapOrient(plan.ratio));
+    topBar(doc, crumb + " · PLANRITNING");
+    drawMap(doc, plan, 17);
   }
 
-  // ---------- PAGE 3 — colours + links + document images + inventory ----------
+  // ---------- a smaller plan + every comment ----------
+  if (comments.length) {
+    doc.addPage("a4", "p");
+    topBar(doc, crumb);
+    doc.setTextColor(...INK); doc.setFont("helvetica", "bold"); doc.setFontSize(14);
+    doc.text("Planritning & kommentarer", M, 22);
+    let y = 28;
+    if (plan) {
+      let w = CW, h = w * plan.ratio;
+      if (h > 105) { h = 105; w = h / plan.ratio; }
+      doc.addImage(plan.dataUrl, "JPEG", M + (CW - w) / 2, y, w, h);
+      doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.roundedRect(M, y, CW, h, 2, 2, "S");
+      y += h + 5;
+    }
+    const cw = (CW - 5) / 2;
+    const height = (c) => {
+      doc.setFont("helvetica", "normal"); doc.setFontSize(8);
+      const lines = doc.splitTextToSize((c.text || "").trim(), photoData[c.id] ? cw / 2 - 9 : cw - 6).length;
+      return Math.max(photoData[c.id] ? 48 : 18, lines * 3.5 + 14);
+    };
+    for (let i = 0; i < comments.length; i += 2) {
+      const row = comments.slice(i, i + 2);
+      const h = Math.min(A4.h - M - 18, Math.max(...row.map(height)));
+      if (y + h > A4.h - M) { doc.addPage("a4", "p"); topBar(doc, crumb); y = 18; }
+      row.forEach((c, k) => drawCommentCard(doc, c, c.num ?? i + k + 1, M + k * (cw + 5), y, cw, h, photoData[c.id]));
+      y += h + 4;
+    }
+  }
+
+  // ---------- inventory ----------
+  const inv = inventoryRows(items, inventory);
+  if (inv.length) {
+    doc.addPage("a4", "p");
+    topBar(doc, crumb);
+    let y = sectionHead(doc, "Inventarielista", 24);
+    const room = (need) => { if (y + need > A4.h - M) { doc.addPage("a4", "p"); topBar(doc, crumb); y = 22; } };
+    for (const it of inv) {
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+      const lines = it.desc ? doc.splitTextToSize(it.desc, CW) : [];
+      room(8 + Math.min(lines.length, 3) * 4.2);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...INK);
+      doc.text(it.name || "(namnlöst)", M, y);
+      doc.setFont("helvetica", "normal"); doc.setTextColor(...MUTED); doc.setFontSize(9);
+      doc.text(`${it.w}×${it.h} mm`, A4.w - M, y, { align: "right" });
+      y += 4.8;
+      for (const line of lines) {
+        room(4.2);
+        doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...TXT);
+        doc.text(line, M, y); y += 4.2;
+      }
+      if (it.url) { room(4); doc.setFontSize(8.5); doc.setTextColor(...BLUE); doc.textWithLink(it.url, M, y, { url: it.url }); y += 4; }
+      doc.setDrawColor(...LINE); doc.setLineWidth(0.15); doc.line(M, y - 1.5, A4.w - M, y - 1.5);
+      y += 4;
+    }
+  }
+
+  // ---------- colours + links + document images ----------
   const linkDocs = (docs || []).filter((d) => d && d.url);
   const photoDocs = (docs || []).filter((d) => d && d.photo);
-  const invItems = (items || []).filter((it) => it && (it.t || inventory[it.id]));
-  if ((colors && colors.length) || linkDocs.length || photoDocs.length || invItems.length) {
-    doc.addPage();
+  if ((colors && colors.length) || linkDocs.length || photoDocs.length) {
+    doc.addPage("a4", "p");
     topBar(doc, crumb);
     let y3 = 24;
     if (colors && colors.length) {
@@ -377,29 +414,10 @@ export async function addRoomPages(doc, data, first) {
         y3 += 6;
       }
     }
-    if (invItems.length) {
-      y3 = sectionHead(doc, "Inventarielista", y3);
-      for (const it of invItems) {
-        const meta = inventory[it.id] || {};
-        y3 = ensure(doc, y3, 8);
-        doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...INK);
-        doc.text(String((it.t && it.t.trim()) || "(namnlöst)"), M, y3);
-        doc.setFont("helvetica", "normal"); doc.setTextColor(...MUTED); doc.setFontSize(9);
-        doc.text(`${it.w}×${it.h} mm`, M + 70, y3);
-        y3 += 4.6;
-        if (meta.note) { doc.setTextColor(...TXT); doc.setFontSize(8.5); const nl = doc.splitTextToSize(String(meta.note), CW); doc.text(nl, M, y3); y3 += nl.length * 4; }
-        if (meta.url) {
-          doc.setTextColor(...BLUE); doc.setFontSize(8.5); doc.textWithLink(String(meta.url), M, y3, { url: meta.url });
-          y3 += 4;
-        }
-        y3 += 3;
-      }
-    }
   }
-
 }
 
-// Single room → nicely designed 3-page PDF.
+// Single room → summary, full-page plan, comments, inventory, colours/links.
 export async function savePlanPdf(data) {
   const doc = newDoc();
   await addRoomPages(doc, data, true);

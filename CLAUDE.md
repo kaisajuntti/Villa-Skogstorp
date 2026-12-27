@@ -545,7 +545,8 @@ vs:v1:_meta          { <storageKey>: updated_at }    // last-synced marker for m
   dränering lagd (**ej återfylld** – väntar på murningen), avloppspump på plats, garageschakt, trädgårdens grovplanering, höjden bakom terrassen,
   gårdsplanen, konstruktionsritningarna. Pågår: murning Finja Exakt. Utvändiga källartrappan: grävd + yttre stomme gjuten, trappstegen kvar.
   VA ej omkopplat till teknikrummet (en del draget). **Stomstart 7 januari 2027, beräknat klart ca 5 juli 2027** (i st.f. 31 maj; junibufferten
-  förbrukad, inflytt juli–augusti fortfarande möjligt). De nya fasdatumen är framräknade men **ännu inte inlagda i `space:budget`** (väntar på ägarens ok).
+  förbrukad, inflytt juli–augusti fortfarande möjligt). Fasdatumen inlagda i `space:budget` 2026-12-27
+  (fas 7–18 utom bergvärmen +27 arbetsdagar; bergvärme 1–12 feb preliminärt). Byggvärme förlängd t.o.m. februari.
 - **Byggstart flyttad till 26 okt 2026 (beslut 2026-10-05)** – hela kedjan omräknad med `sched2.py` (start-param); tätt hus ~10 dec, Installationer över jullovet till 12 jan, KLART 31 maj oförändrat (april/maj-fönstren låg fast).
 - **Tidsplan v2 (beslutat 2026-10-04): mål KLART/BEBOELIGT 31 maj 2027**, juni = buffert, inflytt jul–aug.
   Omlott mellan husdelarna: Renovering befintlig startar när snickarna är klara i tillbyggnaden (plattsättaren
